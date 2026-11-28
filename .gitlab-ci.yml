@@ -13,5 +13,8 @@ sast:
 include:
 - template: Security/SAST.gitlab-ci.yml
 - template: Security/Secret-Detection.gitlab-ci.yml
+- local: .gitlab/ci/secret-detection-protected.yml
+  rules:
+  - if: '$CI_COMMIT_REF_PROTECTED == "true"'
 secret_detection:
   stage: secret-detection
