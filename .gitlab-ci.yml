@@ -135,6 +135,7 @@ package:
       - dist/terraform-provider-oneprovider_*_linux_amd64.zip
       - dist/terraform-provider-oneprovider_*_manifest.json
       - dist/terraform-provider-oneprovider_*_SHA256SUMS
+      - dist/terraform-provider-oneprovider_*_release_notes.md
 
 smoke_package:
   extends: [.go, .package_rules]
