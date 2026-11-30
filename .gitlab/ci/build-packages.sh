@@ -38,7 +38,10 @@ if [[ -n "${CI_COMMIT_TAG:-}" ]]; then
   [[ "${CI_COMMIT_REF_PROTECTED:-}" == true ]]
   git fetch --no-tags origin "$CI_DEFAULT_BRANCH"
   git merge-base --is-ancestor "$CI_COMMIT_SHA" FETCH_HEAD
+  package_version=${CI_COMMIT_TAG#v}
   "$work/goreleaser" release --clean --skip=publish
 else
+  package_version=0.1.0-dev
   "$work/goreleaser" release --clean --skip=publish --snapshot
 fi
+cp terraform-registry-manifest.json "dist/terraform-provider-oneprovider_${package_version}_manifest.json"
