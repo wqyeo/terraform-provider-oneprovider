@@ -86,6 +86,18 @@ links matched size catalog IDs, so the location data source exposes
 eligibility, pagination behavior beyond the observed responses, and nonempty
 or inaccessible VM listings still need separate evidence.
 
+The disposable [lifecycle probe](https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/jobs/18477073683)
+verified nonempty scoped inventory, rename through that inventory, and
+empty inventory after destroy. Both scoped listing and VM detail returned
+numeric VM IDs, and scoped listing retained a string `location_id`. VM detail
+omitted provisioning IDs: its plan and template labels matched the selected
+catalog entries in this run. A detail response with identity was followed by
+installation-only responses, so a complete shape alone does not establish
+guest readiness. After destroy, detail returned API code `810` under HTTP
+`200`. One observation does not distinguish absence from denied access;
+continue to preserve state on that error. SSH authentication did not succeed
+within the probe window.
+
 For authorized inventory verification in a private environment, supply the
 existing scoped credential pair and project UUID through the environment, then
 run `ONEPROVIDER_VERIFY_DISCOVERY=1 go test ./internal/oneprovider -run '^TestLiveDiscovery$' -count=1 -v`.

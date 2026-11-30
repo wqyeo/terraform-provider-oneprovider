@@ -4,7 +4,7 @@
     "project_uuid": "00000000-0000-4000-8000-000000000001",
     "instances": [
       {
-        "id": "9007199254740993",
+        "id": 9007199254740993,
         "hostname": "vm.example.test",
         "ip": "192.0.2.10",
         "location": "Example Location",

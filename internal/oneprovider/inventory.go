@@ -25,11 +25,11 @@ type Project struct {
 }
 
 type VM struct {
-	ID         string  `json:"id"`
-	Hostname   string  `json:"hostname"`
-	IP         *string `json:"ip"`
-	Location   string  `json:"location"`
-	LocationID string  `json:"location_id"`
+	ID         DecimalID `json:"id"`
+	Hostname   string    `json:"hostname"`
+	IP         *string   `json:"ip"`
+	Location   string    `json:"location"`
+	LocationID string    `json:"location_id"`
 }
 
 func (c *Client) ListProjects(ctx context.Context) ([]Project, error) {
@@ -88,8 +88,8 @@ func (c *Client) ListVMs(ctx context.Context, projectUUID string) ([]VM, error) 
 
 	seen := make(map[string]struct{}, len(result.Instances))
 	for _, vm := range result.Instances {
-		if !decimalPattern.MatchString(vm.ID) || vm.Hostname == "" || vm.IP == nil ||
-			vm.Location == "" || !decimalPattern.MatchString(vm.LocationID) || !recordID(seen, vm.ID) {
+		if vm.ID == "" || vm.Hostname == "" || vm.IP == nil ||
+			vm.Location == "" || !decimalPattern.MatchString(vm.LocationID) || !recordID(seen, string(vm.ID)) {
 			return nil, invalidInventory(operation)
 		}
 	}
