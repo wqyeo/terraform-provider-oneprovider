@@ -2,14 +2,11 @@
 
 workflow:
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_TAG =~ /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/ && $CI_COMMIT_REF_PROTECTED == "true"'
-    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
-    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
-      when: never
-    - if: '$CI_COMMIT_BRANCH && $CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true"'
+    - if: '$CI_COMMIT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true" && ($CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api")'
 
-stages: [test, secret-detection, verify]
+stages: [test, secret-detection, verify, package]
 
 include:
   - template: Security/SAST.gitlab-ci.yml
@@ -19,12 +16,11 @@ include:
       - if: '$CI_COMMIT_REF_PROTECTED == "true"'
 
 default:
-  tags: [saas-linux-small-amd64]
+  tags: [oneprovider-ci]
   interruptible: true
   timeout: 15 minutes
 
 variables:
-  AST_ENABLE_MR_PIPELINES: "true"
   GOTOOLCHAIN: local
   TF_IN_AUTOMATION: "true"
   CHECKPOINT_DISABLE: "1"
@@ -35,11 +31,13 @@ variables:
 lint:
   extends: .go
   script:
+    - test -z "${ONEPROVIDER_API_KEY+x}${ONEPROVIDER_CLIENT_KEY+x}"
     - test -z "$(gofmt -l .)"
     - go mod tidy -diff
     - go mod verify
     - go vet ./...
     - go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+    - bash .gitlab/ci/lint-shell.sh
 
 unit:
   extends: .go
@@ -48,7 +46,6 @@ unit:
 
 race:
   extends: .go
-  tags: [saas-linux-medium-amd64]
   variables:
     CGO_ENABLED: "1"
   script:
@@ -56,7 +53,6 @@ race:
 
 protocol:
   extends: .go
-  tags: [saas-linux-medium-amd64]
   variables:
     CGO_ENABLED: "1"
   parallel:
@@ -70,6 +66,16 @@ protocol:
     - go test -v -race -count=1 -run '^TestProtocol' ./internal/provider
     - terraform fmt -check -recursive examples
     - bash .gitlab/ci/validate-examples.sh
+
+docs:
+  extends: .go
+  before_script:
+    - apt-get -qq update
+    - apt-get -qq install --no-install-recommends -y jq
+    - bash .gitlab/ci/install-terraform.sh 1.17.2
+    - export PATH="$CI_PROJECT_DIR/bin:$PATH"
+  script:
+    - bash .gitlab/ci/generate-docs.sh --check
 
 semgrep-sast:
   allow_failure: false
@@ -110,3 +116,51 @@ fuzz:
     - if: '$CI_PIPELINE_SOURCE == "schedule" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
   script:
     - go test ./internal/oneprovider -run '^$' -fuzz '^FuzzResponseEnvelope$' -fuzztime 30s -parallel 2
+
+.package_rules:
+  rules:
+    - if: '$CI_COMMIT_TAG || ($CI_COMMIT_BRANCH && $CI_PIPELINE_SOURCE != "schedule")'
+
+package:
+  extends: [.go, .package_rules]
+  stage: package
+  dependencies: []
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - bash .gitlab/ci/build-packages.sh
+  artifacts:
+    expire_in: 1 week
+    paths:
+      - dist/terraform-provider-oneprovider_*_linux_amd64.zip
+      - dist/terraform-provider-oneprovider_*_manifest.json
+      - dist/terraform-provider-oneprovider_*_SHA256SUMS
+
+smoke_package:
+  extends: [.go, .package_rules]
+  stage: package
+  needs: [package]
+  before_script:
+    - bash .gitlab/ci/install-terraform.sh 1.17.2
+    - export PATH="$CI_PROJECT_DIR/bin:$PATH"
+  script:
+    - version="${CI_COMMIT_TAG#v}"
+    - bash .gitlab/ci/smoke-package.sh "${version:-0.1.0-dev}" "$CI_COMMIT_SHA"
+
+qualify_sandbox:
+  extends: .go
+  stage: verify
+  tags: [oneprovider-sandbox-qualification]
+  interruptible: false
+  timeout: 5 minutes
+  retry: 0
+  resource_group: oneprovider-sandbox
+  environment:
+    name: onecloud-sandbox-qualification
+    action: verify
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true"'
+      when: manual
+      allow_failure: true
+  script:
+    - bash .gitlab/ci/qualify-sandbox.sh

@@ -4,7 +4,7 @@ Planning documentation: [CC BY 4.0](LICENSE.md). Provider code and CI configurat
 
 Build an unofficial Terraform provider for OneProvider. The first release, `v0.1.0`, should let a user discover OneCloud projects and provisioning options, create a VM in an existing project, manage its hostname, import an existing VM, and destroy a VM under Terraform management. A second plan after a successful apply or a matching import should show no changes.
 
-This is a design for a repository that currently contains a GitLab scaffold. The provider source address is `registry.terraform.io/wqyeo/oneprovider`; Terraform schemas and examples are proposed. The [OneProvider API contract](api-contracts.md) identifies what must be verified before they ship.
+The provider source address is `registry.terraform.io/wqyeo/oneprovider`. The [OneProvider API contract](api-contracts.md) identifies what must be verified before features ship. See the [roadmap evaluations](roadmap-evaluations.md) for post-pilot contracts and compatibility decisions.
 
 ## First release
 
