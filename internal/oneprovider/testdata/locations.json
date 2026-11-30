@@ -1,0 +1,13 @@
+{
+  "result": "success",
+  "response": {
+    "Example Region": [
+      {
+        "id": "42",
+        "region": "Example Region",
+        "country": "Example Country",
+        "city": "Example City"
+      }
+    ]
+  }
+}

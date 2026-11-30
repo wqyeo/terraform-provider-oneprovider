@@ -1,0 +1,13 @@
+{
+  "result": "success",
+  "response": {
+    "projects": [
+      {
+        "uuid": "00000000-0000-4000-8000-000000000001",
+        "name": "Example",
+        "is_default": 0,
+        "instances": 1
+      }
+    ]
+  }
+}

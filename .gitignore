@@ -1,0 +1,9 @@
+/bin/
+/terraform-provider-oneprovider
+/terraform-provider-oneprovider.exe
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log

@@ -1,20 +1,112 @@
-# You can override the included template(s) by including variable overrides
-# SAST customization: https://docs.gitlab.com/user/application_security/sast/#available-cicd-variables
-# Secret Detection customization: https://docs.gitlab.com/user/application_security/secret_detection/pipeline/configure/
-# Dependency Scanning customization: https://docs.gitlab.com/user/application_security/dependency_scanning/dependency_scanning_sbom/#customizing-analyzer-behavior
-# Container Scanning customization: https://docs.gitlab.com/user/application_security/container_scanning/#customizing-analyzer-behavior
-# Note that environment variables can be set in several places
-# See https://docs.gitlab.com/ci/variables/#cicd-variable-precedence
-stages:
-- test
-- secret-detection
-sast:
-  stage: test
-include:
-- template: Security/SAST.gitlab-ci.yml
-- template: Security/Secret-Detection.gitlab-ci.yml
-- local: .gitlab/ci/secret-detection-protected.yml
+# SPDX-License-Identifier: Apache-2.0
+
+workflow:
   rules:
-  - if: '$CI_COMMIT_REF_PROTECTED == "true"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_TAG =~ /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/ && $CI_COMMIT_REF_PROTECTED == "true"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
+      when: never
+    - if: '$CI_COMMIT_BRANCH && $CI_PIPELINE_SOURCE == "push"'
+
+stages: [test, secret-detection, verify]
+
+include:
+  - template: Security/SAST.gitlab-ci.yml
+  - template: Security/Secret-Detection.gitlab-ci.yml
+  - local: .gitlab/ci/secret-detection-protected.yml
+    rules:
+      - if: '$CI_COMMIT_REF_PROTECTED == "true"'
+
+default:
+  tags: [saas-linux-small-amd64]
+  interruptible: true
+  timeout: 15 minutes
+
+variables:
+  AST_ENABLE_MR_PIPELINES: "true"
+  GOTOOLCHAIN: local
+  TF_IN_AUTOMATION: "true"
+  CHECKPOINT_DISABLE: "1"
+
+.go:
+  image: golang:1.27.4-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34
+
+lint:
+  extends: .go
+  script:
+    - test -z "$(gofmt -l .)"
+    - go mod tidy -diff
+    - go mod verify
+    - go vet ./...
+    - go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+
+unit:
+  extends: .go
+  script:
+    - go test -skip '^TestProtocol' ./...
+
+race:
+  extends: .go
+  tags: [saas-linux-medium-amd64]
+  variables:
+    CGO_ENABLED: "1"
+  script:
+    - go test -race -skip '^TestProtocol' ./...
+
+protocol:
+  extends: .go
+  tags: [saas-linux-medium-amd64]
+  variables:
+    CGO_ENABLED: "1"
+  parallel:
+    matrix:
+      - TERRAFORM_VERSION: ["1.11.4", "1.17.2"]
+  before_script:
+    - bash .gitlab/ci/install-terraform.sh "$TERRAFORM_VERSION"
+    - export PATH="$CI_PROJECT_DIR/bin:$PATH"
+  script:
+    - terraform version
+    - go test -v -race -count=1 -run '^TestProtocol' ./internal/provider
+    - terraform fmt -check -recursive examples
+    - bash .gitlab/ci/validate-examples.sh
+
+semgrep-sast:
+  allow_failure: false
+  rules:
+    - when: on_success
+
+sast_gate:
+  extends: .go
+  stage: verify
+  needs:
+    - job: semgrep-sast
+      artifacts: true
+  script:
+    - apt-get -qq update
+    - apt-get -qq install --no-install-recommends -y jq
+    - bash .gitlab/ci/check-sast.sh gl-sast-report.json
+
 secret_detection:
   stage: secret-detection
+
+secret_gate:
+  extends: .go
+  stage: secret-detection
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - go install github.com/zricethezav/gitleaks/v8@v8.30.1
+    - bash .gitlab/ci/secret-gate.sh
+
+govulncheck:
+  extends: .go
+  script:
+    - go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+
+fuzz:
+  extends: .go
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  script:
+    - go test ./internal/oneprovider -run '^$' -fuzz '^FuzzResponseEnvelope$' -fuzztime 30s -parallel 2
