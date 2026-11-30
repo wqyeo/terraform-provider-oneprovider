@@ -23,6 +23,10 @@ Manages a VM in an explicitly selected OneCloud project.
 - `size_id` (String) Plan size ID. Changing it replaces the VM.
 - `template_id` (String) OS template ID. Changing it replaces the VM.
 
+### Optional
+
+- `ssh_public_key` (String) Existing SSH public key, passed at creation. Changing it replaces the VM. Import cannot recover this value.
+
 ### Read-Only
 
 - `id` (String) Terraform identity in project_uuid/vm_id form.
