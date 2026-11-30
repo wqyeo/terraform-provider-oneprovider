@@ -3,8 +3,10 @@
 package provider
 
 import (
+	"net/http"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -36,13 +38,21 @@ resource "oneprovider_vm" "adopted" {
 	checkAction := func(action plancheck.ResourceActionType) resource.ConfigPlanChecks {
 		return resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(address, action)}}
 	}
+	fixtures := fixtureHandler(t, map[string]string{
+		"/vm/info/" + vmID:       "vm-detail.json",
+		"/vm/listing/" + project: "vms.json",
+		"/vm/sizes":              "sizes.json",
+		"/vm/templates":          "templates.json",
+	})
+	var denyDetail atomic.Bool
 	resource.Test(t, resource.TestCase{
 		IsUnitTest: true,
-		ProtoV6ProviderFactories: offlineProvider(t, fixtureHandler(t, map[string]string{
-			"/vm/info/" + vmID:       "vm-detail.json",
-			"/vm/listing/" + project: "vms.json",
-			"/vm/sizes":              "sizes.json",
-			"/vm/templates":          "templates.json",
+		ProtoV6ProviderFactories: offlineProvider(t, http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			if denyDetail.Load() && req.Method == http.MethodGet && req.URL.Path == "/vm/info/"+vmID {
+				w.WriteHeader(http.StatusForbidden)
+				return
+			}
+			fixtures.ServeHTTP(w, req)
 		})),
 		Steps: []resource.TestStep{
 			{
@@ -60,6 +70,13 @@ import {
 				),
 			},
 			{Config: config},
+			{
+				PreConfig:   func() { denyDetail.Store(true) },
+				Config:      config,
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile("Unable to refresh OneCloud VM"),
+			},
+			{PreConfig: func() { denyDetail.Store(false) }, Config: config},
 			{
 				Config:           strings.Replace(config, `hostname     = "vm.example.test"`, `hostname     = "renamed.example.test"`, 1),
 				ExpectError:      regexp.MustCompile("VM update is unavailable"),
