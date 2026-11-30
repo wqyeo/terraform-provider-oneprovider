@@ -125,11 +125,15 @@ func (c *Client) do(ctx context.Context, operation, method, route string, query,
 	if err != nil {
 		return &Error{Operation: operation, Kind: TransportError, StatusCode: status, cause: ctx.Err()}
 	}
+	return decodeResponse(operation, status, raw, dst)
+}
+
+func decodeResponse(operation string, status int, raw []byte, dst any) error {
 	var result envelope
 	if len(raw) > maxResponseBytes || json.Unmarshal(raw, &result) != nil {
 		return &Error{Operation: operation, Kind: PayloadError, StatusCode: status}
 	}
-	if isProviderStatus || (len(result.Error) != 0 && string(result.Error) != "null") {
+	if status != http.StatusOK || (len(result.Error) != 0 && string(result.Error) != "null") {
 		return &Error{Operation: operation, Kind: APIError, StatusCode: status}
 	}
 	if result.Result != "success" || len(result.Response) == 0 || string(result.Response) == "null" ||

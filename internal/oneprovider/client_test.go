@@ -124,3 +124,26 @@ func TestTransportCancellation(t *testing.T) {
 		t.Fatal("error exposed underlying transport details")
 	}
 }
+
+func FuzzResponseEnvelope(f *testing.F) {
+	f.Add([]byte(`{"result":"success","response":{"id":"9007199254740993"}}`))
+	f.Add([]byte(`{"error":{"code":123,"message":"arbitrary API text"}}`))
+	f.Add([]byte(`{"result":"success","response":null}`))
+	f.Add([]byte(`<html>arbitrary response</html>`))
+	f.Fuzz(func(t *testing.T, raw []byte) {
+		var output struct{ ID string }
+		err := decodeResponse("fuzz response", http.StatusOK, raw, &output)
+		if err == nil {
+			return
+		}
+		var apiErr *Error
+		if !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusOK ||
+			(apiErr.Kind != APIError && apiErr.Kind != PayloadError) {
+			t.Fatal("unexpected protocol error type")
+		}
+		want := fmt.Sprintf("fuzz response: %s (HTTP 200)", apiErr.Kind)
+		if err.Error() != want {
+			t.Fatal("response diagnostic included unexpected content")
+		}
+	})
+}
