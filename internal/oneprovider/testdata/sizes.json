@@ -2,10 +2,10 @@
   "result": "success",
   "response": [
     {
-      "id": "44",
+      "id": 44,
       "name": "Example Small",
       "type": "example",
-      "creation_allowed": "1"
+      "creation_allowed": 1
     }
   ]
 }

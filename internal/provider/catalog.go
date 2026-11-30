@@ -35,7 +35,8 @@ func newLocationsDataSource() datasource.DataSource {
 			}
 			rows := make(map[string]locationModel, len(items))
 			for _, item := range items {
-				rows[item.ID] = locationModel{item.ID, item.City, item.Country, item.Region}
+				id := string(item.ID)
+				rows[id] = locationModel{id, item.City, item.Country, item.Region}
 			}
 			return rows, nil
 		},
@@ -65,7 +66,8 @@ func newSizesDataSource() datasource.DataSource {
 			}
 			rows := make(map[string]sizeModel, len(items))
 			for _, item := range items {
-				rows[item.ID] = sizeModel{item.ID, item.Name, item.Type}
+				id := string(item.ID)
+				rows[id] = sizeModel{id, item.Name, item.Type}
 			}
 			return rows, nil
 		},
@@ -93,7 +95,8 @@ func newTemplatesDataSource() datasource.DataSource {
 			}
 			rows := make(map[string]templateModel, len(items))
 			for _, item := range items {
-				rows[item.ID] = templateModel{item.ID, item.Name}
+				id := string(item.ID)
+				rows[id] = templateModel{id, item.Name}
 			}
 			return rows, nil
 		},

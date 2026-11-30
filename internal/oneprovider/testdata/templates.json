@@ -2,7 +2,7 @@
   "result": "success",
   "response": [
     {
-      "id": "812",
+      "id": 812,
       "name": "Example Linux",
       "size": "1732247552",
       "display": {},

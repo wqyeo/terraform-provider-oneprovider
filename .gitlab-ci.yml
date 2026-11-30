@@ -172,6 +172,7 @@ qualify_sandbox:
 build_discovery_probe:
   extends: [.go, .sandbox_main]
   stage: package
+  dependencies: []
   variables:
     CGO_ENABLED: "0"
   script:

@@ -70,6 +70,14 @@ The public overview lists OneCloud project write routes absent from this OnePane
 
 ## Release blockers and evidence
 
+The [2026-11-30 sandbox shape probe](https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/jobs/18475761339)
+observed integer JSON IDs in all three catalogs, where the OnePanel examples
+used strings. The provider accepts either encoding and retains the exact
+decimal digits. The scoped listing echoed the configured UUID and returned
+an explicit empty `instances` array. Project discovery also returned a
+non-UUID string; its semantics are still being checked before relaxing
+project validation.
+
 For authorized inventory verification in a private environment, supply the
 existing scoped credential pair and project UUID through the environment, then
 run `ONEPROVIDER_VERIFY_DISCOVERY=1 go test ./internal/oneprovider -run '^TestLiveDiscovery$' -count=1 -v`.
