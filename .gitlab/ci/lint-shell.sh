@@ -4,6 +4,10 @@ set -euo pipefail
 
 version=v0.11.0
 archive="shellcheck-${version}.linux.x86_64.tar.xz"
+if ! command -v xz >/dev/null; then
+  apt-get -qq update
+  apt-get -qq install --no-install-recommends -y xz-utils
+fi
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 curl --fail --silent --show-error --location --output "$work/$archive" \
