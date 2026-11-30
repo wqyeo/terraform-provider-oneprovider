@@ -92,7 +92,7 @@ func (p *oneProvider) Configure(ctx context.Context, req provider.ConfigureReque
 }
 
 func (*oneProvider) Resources(context.Context) []func() resource.Resource {
-	return nil
+	return []func() resource.Resource{newVMResource}
 }
 
 func (*oneProvider) DataSources(context.Context) []func() datasource.DataSource {

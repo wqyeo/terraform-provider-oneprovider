@@ -61,6 +61,7 @@ const (
 	APIError       ErrorKind = "API rejected the request"
 	PayloadError   ErrorKind = "invalid API response"
 	ScopeError     ErrorKind = "API response did not match the requested identity"
+	OverageError   ErrorKind = "bandwidth overage requires approval"
 )
 
 // Error intentionally excludes response text and underlying network errors,
@@ -69,6 +70,7 @@ type Error struct {
 	Operation  string
 	Kind       ErrorKind
 	StatusCode int
+	Code       string
 	cause      error
 }
 
@@ -135,7 +137,16 @@ func decodeResponse(operation string, status int, raw []byte, dst any) error {
 		return &Error{Operation: operation, Kind: PayloadError, StatusCode: status}
 	}
 	if status != http.StatusOK || (len(result.Error) != 0 && string(result.Error) != "null") {
-		return &Error{Operation: operation, Kind: APIError, StatusCode: status}
+		err := &Error{Operation: operation, Kind: APIError, StatusCode: status}
+		var detail struct {
+			Code json.Number `json:"code"`
+		}
+		if json.Unmarshal(result.Error, &detail) == nil && detail.Code == "810" {
+			// Observed after VM destruction. Preserve only this allowlisted code;
+			// it does not prove absence on its own.
+			err.Code = string(detail.Code)
+		}
+		return err
 	}
 	if result.Result != "success" || len(result.Response) == 0 || string(result.Response) == "null" ||
 		json.Unmarshal(result.Response, dst) != nil {

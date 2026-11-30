@@ -94,9 +94,18 @@ omitted provisioning IDs: its plan and template labels matched the selected
 catalog entries in this run. A detail response with identity was followed by
 installation-only responses, so a complete shape alone does not establish
 guest readiness. After destroy, detail returned API code `810` under HTTP
-`200`. One observation does not distinguish absence from denied access;
-continue to preserve state on that error. SSH authentication did not succeed
-within the probe window.
+`200`, repeated on the [third run](https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/jobs/18477580523).
+The provider treats that code alone as ambiguous. After its own destroy,
+it also requires explicit acknowledgement, absence from scoped inventory,
+and continued access to the project. The third run decoded VM detail
+successfully and timed out at TCP port 22 before testing SSH authentication.
+
+The [protected Terraform acceptance run](https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/jobs/18479061445)
+then verified create, rename, import, and destroy against one disposable VM.
+Plans after initial creation and matching import were empty. An approved host
+authenticated with the disposable SSH key to that same Terraform-created VM,
+and the scoped VM inventory was empty after teardown. The runner's network
+did not change.
 
 For authorized inventory verification in a private environment, supply the
 existing scoped credential pair and project UUID through the environment, then

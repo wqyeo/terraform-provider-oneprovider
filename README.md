@@ -54,6 +54,8 @@ See the [discovery example](examples/discovery/) and the generated
 [provider reference](docs/index.md). With Go, Terraform and `jq` installed,
 regenerate the references with `bash .gitlab/ci/generate-docs.sh --write`.
 
+The [VM example](examples/vm/) covers provisioning, import, and cleanup.
+
 ## License
 
 The provider codebase, including CI configuration, is licensed under
