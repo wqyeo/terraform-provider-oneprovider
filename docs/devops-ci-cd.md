@@ -8,6 +8,12 @@ GitLab is the source of record. Use merge-request pipelines for feedback, `main`
 
 Read-only `glab api` inspection on 2026-11-30 found that `wqyeo/oneprovider-terraform-provider` is public and GitLab-hosted instance runners are enabled. `main` is protected: Maintainers can push and merge, and force-push is disabled. No protected tags were listed, and the successful-pipeline merge requirement is off. Configure those protections before relying on them as release gates.
 
+After rollout, GitLab requires a successful pipeline to merge and does not
+allow merges on skipped pipelines. Only Maintainers can create `v*` tags.
+The credential-free MR and first integration pipelines completed on GitLab-hosted
+compatibility runners. A weekly Monday 03:00 UTC schedule runs advisories and
+bounded fuzzing on `main`.
+
 | Project runner class | Current tag | Observed status |
 | --- | --- | --- |
 | Linux amd64, medium | `saas-linux-medium-amd64` | Online |
@@ -68,6 +74,13 @@ At rollout, check whether the initial full-history secret scan has been complete
 ## Sandbox and release operations
 
 - **Sandbox isolation:** Use disposable VMs in a dedicated OneCloud project. Prefer project-scoped credentials; if the key pair is account-wide, use a separate test account. After qualifying the manual `acceptance_live` job with dummy variables, add `ONEPROVIDER_API_KEY` and `ONEPROVIDER_CLIENT_KEY` as protected, masked and hidden GitLab project variables scoped to the exact job environment `onecloud-sandbox`, with expansion disabled. Use a job-scoped secret manager or a private local run if GitLab cannot enforce the required scope. Keep secrets out of forks and merge-request jobs. Serialize live mutations with a GitLab `resource_group`, bound runtime and cost, and record resource IDs privately. If a create or destroy result is uncertain, verify in OnePanel and complete cleanup before rerunning or publishing. Disable automatic retries for live mutation jobs.
+- **Qualification job:** `qualify_sandbox` is manual on protected `main` and uses
+  the unique `oneprovider-sandbox-qualification` tag and matching dummy-only
+  environment. Its scope check fails if either value is absent or differs from
+  the configured dummy pair. The ordinary lint job checks that neither key is
+  present. Confirm which executor ran qualification, its isolation and cleanup
+  controls, and the protected production environment's permissions before
+  wiring a job to `onecloud-sandbox`.
 - **Signing and publication:** Inject the signing key only into the approved signing job; verify signatures against the published key and confirm archives match the sums before upload. Give the publisher only the permissions needed for the chosen GitLab release backend and later the GitHub mirror. Keep secrets out of shell tracing and public job output. If a publish job fails partway, inspect existing assets and their checksums before resuming; do not rebuild a version or replace a published file.
 - **Operational ownership:** Maintainers check runner health, queue times, compute quota, and qualification after runner or executor changes. Start troubleshooting a stuck job with its tag set, protected-ref eligibility, runner status, and quota. Investigate failed live jobs for orphaned resources and unblock releases only after verified cleanup. Revoke and rotate credentials if exposed.
 - **Release recovery:** A faulty release is corrected with a new tag. Document how users can pin a known-good version where the state schema allows it, or upgrade to a fixed version when state migration prevents downgrade. Consult the [packaging and release plan](testing-and-release.md#distribution) for immutable assets, mirror installation, and Registry publication.
