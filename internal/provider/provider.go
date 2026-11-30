@@ -96,5 +96,5 @@ func (*oneProvider) Resources(context.Context) []func() resource.Resource {
 }
 
 func (*oneProvider) DataSources(context.Context) []func() datasource.DataSource {
-	return nil
+	return []func() datasource.DataSource{newProjectsDataSource, newVMsDataSource}
 }

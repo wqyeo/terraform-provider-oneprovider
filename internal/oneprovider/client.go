@@ -55,6 +55,7 @@ func validKey(key string) bool {
 type ErrorKind string
 
 const (
+	InputError     ErrorKind = "invalid request input"
 	TransportError ErrorKind = "transport failure"
 	StatusError    ErrorKind = "unexpected HTTP status"
 	APIError       ErrorKind = "API rejected the request"
