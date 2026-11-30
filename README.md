@@ -48,6 +48,10 @@ VMs in that project. The `oneprovider_vm_locations`, `oneprovider_vm_sizes`, and
 location, plan, OS template, and price together in OnePanel before provisioning;
 the catalogs do not establish that an arbitrary combination is available.
 
+See the [discovery example](examples/discovery/) and the generated
+[provider reference](docs/index.md). With Go, Terraform and `jq` installed,
+regenerate the references with `bash .gitlab/ci/generate-docs.sh --write`.
+
 ## License
 
 The provider codebase, including CI configuration, is licensed under

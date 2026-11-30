@@ -60,6 +60,7 @@ const (
 	StatusError    ErrorKind = "unexpected HTTP status"
 	APIError       ErrorKind = "API rejected the request"
 	PayloadError   ErrorKind = "invalid API response"
+	ScopeError     ErrorKind = "API response did not match the requested identity"
 )
 
 // Error intentionally excludes response text and underlying network errors,

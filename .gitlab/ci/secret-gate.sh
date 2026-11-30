@@ -19,23 +19,17 @@ fi
 head=${CI_MERGE_REQUEST_SOURCE_BRANCH_SHA:-${CI_COMMIT_SHA:?CI commit is required}}
 verify_commit "$head"
 range=$head
-case "${CI_PIPELINE_SOURCE:?CI pipeline source is required}" in
-  merge_request_event)
-    base=${CI_MERGE_REQUEST_DIFF_BASE_SHA:?MR diff base is required}
-    verify_commit "$base"
-    git merge-base --is-ancestor "$base" "$head"
-    range="$base..$head"
-    ;;
-  push)
-    if [[ -z "${CI_COMMIT_TAG:-}" ]]; then
-      before=${CI_COMMIT_BEFORE_SHA:?Previous push SHA is required}
-      if [[ "$before" != 0000000000000000000000000000000000000000 ]]; then
-        verify_commit "$before"
-        range="$before..$head"
-      fi
-    fi
-    ;;
-esac
+if [[ -n "${CI_COMMIT_BRANCH:-}" && "$CI_COMMIT_BRANCH" != "${CI_DEFAULT_BRANCH:?Default branch is required}" ]]; then
+  git fetch --no-tags origin "refs/heads/$CI_DEFAULT_BRANCH"
+  base=$(git merge-base FETCH_HEAD "$head")
+  range="$base..$head"
+elif [[ "${CI_PIPELINE_SOURCE:?CI pipeline source is required}" == push && -z "${CI_COMMIT_TAG:-}" ]]; then
+  before=${CI_COMMIT_BEFORE_SHA:?Previous push SHA is required}
+  if [[ "$before" != 0000000000000000000000000000000000000000 ]]; then
+    verify_commit "$before"
+    range="$before..$head"
+  fi
+fi
 
 gitleaks git --redact=100 --no-banner --log-opts="$range" .
 tree=$(mktemp -d)

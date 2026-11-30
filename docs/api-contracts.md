@@ -54,7 +54,7 @@ Use the documented envelope (`result: "success"` plus `response`) for offline in
 }
 ```
 
-Create example IDs are JSON numbers; listing and detail example IDs are decimal strings. Preserve them as exact strings for Terraform and never convert numeric IDs through a floating-point type. VM detail shows a textual `plan` and `template`; it does not show the corresponding creation IDs or a `location_id`. The scoped listing does include `location_id`. Verify that these sources can recover the proposed import and replacement inputs without guessing.
+Create example IDs are JSON numbers; listing and detail example IDs are decimal strings. Preserve them as exact strings for Terraform and never convert numeric IDs through a floating-point type. VM detail shows a textual `plan` and `template`; it does not show the corresponding creation IDs or a `location_id`. The scoped listing does include `location_id`. The exported plan text matches the catalog's plan name in one sample, but the detail template is a machine label and the catalog example does not establish a matching field. Verify that these sources can recover the proposed import and replacement inputs without guessing.
 
 For live verification, record the date, observed success and error shapes, exact form encoding, entitlements, limits and pagination if known, and how reads confirm writes. Add sanitized or synthetic fixtures under `internal/oneprovider/testdata/` as the client is implemented. Capture destructive behavior only on authorized disposable VMs. Keep the raw export outside the repository and omit password values from any derived examples.
 
@@ -69,6 +69,15 @@ The public overview lists OneCloud project write routes absent from this OnePane
 - Start without automatic client retries. Poll on verified side-effect-free reads only where needed to reconcile a mutation. If later adding bounded retries, restrict them to verified read operations and documented transient conditions. Do not add idempotency headers, enable automatic replay of mutation bodies, or resubmit a mutation after a timeout without the verified API contract and a reconciliation strategy.
 
 ## Release blockers and evidence
+
+For authorized inventory verification in a private environment, supply the
+existing scoped credential pair and project UUID through the environment, then
+run `ONEPROVIDER_VERIFY_DISCOVERY=1 go test ./internal/oneprovider -run '^TestLiveDiscovery$' -count=1 -v`.
+`ONEPROVIDER_SANDBOX_PROJECT_UUID` must identify the authorized OneCloud project.
+The test reports collection counts and scope consistency without printing raw
+responses or identifiers. Run it with a known empty project to record empty
+inventory. Count agreement alone does not prove that no pagination mechanism
+exists, or that the project can use any particular combination of catalog IDs.
 
 | Risk | Resolution before publishing the affected feature |
 | --- | --- |

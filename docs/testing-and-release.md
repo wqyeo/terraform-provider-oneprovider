@@ -45,4 +45,23 @@ comparison links, and use that section as the source for the GitLab release note
 3. **Publish pilot artifacts in GitLab.** Attach immutable archives, checksums, signatures, manifest, and release notes to the GitLab release. Test an actual mirror install using those artifacts. Keep package contents and checksums identical across distribution channels for a given source address and version.
 4. **Publish to the public Terraform Registry after ownership and visibility approval.** Keep GitLab as the source of record. The [public publishing workflow](https://developer.hashicorp.com/terraform/registry/providers/publishing) requires a public GitHub repo named `terraform-provider-oneprovider`, a matching `v`-prefixed SemVer tag, and a finalized GitHub Release. Mirror the source commit/tags, attach the same signed release assets, register the GPG public key in the Registry, and publish through the owner account. Verify `terraform init` and the rendered Registry docs from a clean configuration. A GitLab release by itself does not publish to the public Registry.
 
+The current package job stages only Linux amd64. Add targets to the
+advertised matrix once the same ZIPs pass native smoke checks. The package
+and smoke jobs do not publish or sign. After verified teardown and all
+gates pass, a qualified signer can produce the detached signature from the
+tagged pipeline's exact `SHA256SUMS`:
+
+```sh
+gpg --local-user "$APPROVED_PRIMARY_FINGERPRINT" --detach-sign "$CHECKSUMS"
+bash .gitlab/ci/verify-signature.sh \
+  "$CHECKSUMS" "$APPROVED_PUBLIC_KEY_FILE" "$APPROVED_PRIMARY_FINGERPRINT"
+```
+
+Use an independently verified fingerprint. Verify downloaded release bytes
+by running the same check before putting the ZIP in the packed mirror. For
+`v0.1.0`, pin `version = "= 0.1.0"` and configure a `filesystem_mirror` for
+`wqyeo/oneprovider` in a session-specific CLI configuration. If adding a
+`direct` installation method for unrelated providers, set
+`exclude = ["registry.terraform.io/wqyeo/oneprovider"]` on it.
+
 For each release, record the tested Terraform/platform ranges, notable API limitations, schema changes, and any upgrade instructions. For compatible schema changes, increment the schema version when needed and implement state upgraders; exercise upgrades using state from a prior release. Use a new tag for fixes rather than replacing existing archives. Pin pilot deployments to tested versions and keep the dependency lockfile in version control.

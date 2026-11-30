@@ -1,0 +1,18 @@
+{
+  "result": "success",
+  "response": {
+    "server_info": {
+      "id": "9007199254740993",
+      "project_uuid": "00000000-0000-4000-8000-000000000001",
+      "hostname": "vm.example.test",
+      "status": "example-status",
+      "plan": "Example Small",
+      "template": "Example Linux",
+      "rootpassword": "synthetic-unpersisted-detail-value"
+    },
+    "ips": [
+      {"ip": "192.0.2.10", "type": "ipv4"},
+      {"ip": "2001:db8::1", "type": "ipv6"}
+    ]
+  }
+}
