@@ -89,6 +89,12 @@ At rollout, check whether the initial full-history secret scan has been complete
   `verify_onecloud_discovery` job for the authorized project. It uses the probe
   from the same pipeline with an empty checkout and no cache. The probe calls
   only the five documented discovery GET routes and reports sanitized results.
+- **Budget preflight:** Check the selected plan's cost, currency, and any
+  automatic replenishment before provisioning. [OneProvider's terms](https://oneprovider.com/en/about-us/terms-of-service)
+  describe account-wide and OneCloud automatic payments and configurable
+  refill minimums. Catalog estimates alone cannot rule out a refill. Confirm
+  prepaid headroom and refill settings in OnePanel; never change those settings
+  or approve a bandwidth-overage quote as part of Terraform acceptance.
 - **Signing and publication:** Inject the signing key only into the approved signing job; verify signatures against the published key and confirm archives match the sums before upload. Give the publisher only the permissions needed for the chosen GitLab release backend and later the GitHub mirror. Keep secrets out of shell tracing and public job output. If a publish job fails partway, inspect existing assets and their checksums before resuming; do not rebuild a version or replace a published file.
 - **Operational ownership:** Maintainers check runner health, queue times, compute quota, and qualification after runner or executor changes. Start troubleshooting a stuck job with its tag set, protected-ref eligibility, runner status, and quota. Investigate failed live jobs for orphaned resources and unblock releases only after verified cleanup. Revoke and rotate credentials if exposed.
 - **Release recovery:** A faulty release is corrected with a new tag. Document how users can pin a known-good version where the state schema allows it, or upgrade to a fixed version when state migration prevents downgrade. Consult the [packaging and release plan](testing-and-release.md#distribution) for immutable assets, mirror installation, and Registry publication.

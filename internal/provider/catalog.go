@@ -7,14 +7,16 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"gitlab.com/wqyeo/oneprovider-terraform-provider/internal/oneprovider"
 )
 
 type locationModel struct {
-	ID      string `tfsdk:"id"`
-	City    string `tfsdk:"city"`
-	Country string `tfsdk:"country"`
-	Region  string `tfsdk:"region"`
+	ID               string   `tfsdk:"id"`
+	City             string   `tfsdk:"city"`
+	Country          string   `tfsdk:"country"`
+	Region           string   `tfsdk:"region"`
+	AvailableSizeIDs []string `tfsdk:"available_size_ids"`
 }
 
 func newLocationsDataSource() datasource.DataSource {
@@ -27,6 +29,11 @@ func newLocationsDataSource() datasource.DataSource {
 			"city":    schema.StringAttribute{Computed: true, Description: "City reported for this location."},
 			"country": schema.StringAttribute{Computed: true, Description: "Country reported for this location."},
 			"region":  schema.StringAttribute{Computed: true, Description: "Region reported for this location."},
+			"available_size_ids": schema.SetAttribute{
+				Computed:    true,
+				ElementType: types.StringType,
+				Description: "Size IDs reported for this location. Check project and template compatibility separately.",
+			},
 		},
 		load: func(ctx context.Context, client *oneprovider.Client, _ string) (any, error) {
 			items, err := client.ListLocations(ctx)
@@ -36,7 +43,14 @@ func newLocationsDataSource() datasource.DataSource {
 			rows := make(map[string]locationModel, len(items))
 			for _, item := range items {
 				id := string(item.ID)
-				rows[id] = locationModel{id, item.City, item.Country, item.Region}
+				var sizes []string
+				if item.AvailableSizeIDs != nil {
+					sizes = make([]string, 0, len(item.AvailableSizeIDs))
+					for _, size := range item.AvailableSizeIDs {
+						sizes = append(sizes, string(size))
+					}
+				}
+				rows[id] = locationModel{id, item.City, item.Country, item.Region, sizes}
 			}
 			return rows, nil
 		},

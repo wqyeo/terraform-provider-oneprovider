@@ -79,8 +79,12 @@ found the configured sandbox UUID alongside a non-UUID entry marked as
 default. Project discovery omits that entry; it still rejects
 non-UUID identifiers on ordinary projects and never falls back to the default.
 The same probe found integer entries in each location's `available_sizes`
-array; eligibility for a tuple still requires a catalog join and confirmation
-of project and template compatibility.
+array. The [corrected live run](https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/jobs/18476215832)
+decoded 68 locations, 45 sizes, and 23 templates. All 670 location-to-size
+links matched size catalog IDs, so the location data source exposes
+`available_size_ids`. Project/template compatibility, quote currency and
+eligibility, pagination behavior beyond the observed responses, and nonempty
+or inaccessible VM listings still need separate evidence.
 
 For authorized inventory verification in a private environment, supply the
 existing scoped credential pair and project UUID through the environment, then

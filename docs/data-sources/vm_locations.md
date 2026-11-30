@@ -24,6 +24,7 @@ Lists OneCloud locations by location ID. Availability for a particular VM config
 
 Read-Only:
 
+- `available_size_ids` (Set of String) Size IDs reported for this location. Check project and template compatibility separately.
 - `city` (String) City reported for this location.
 - `country` (String) Country reported for this location.
 - `id` (String) Location ID.
