@@ -44,9 +44,12 @@ if [[ -n "${CI_COMMIT_TAG:-}" ]]; then
   git fetch --no-tags origin "$CI_DEFAULT_BRANCH"
   git merge-base --is-ancestor "$CI_COMMIT_SHA" FETCH_HEAD
   package_version=${CI_COMMIT_TAG#v}
+  bash .gitlab/ci/release-notes.sh "$package_version" > "$work/release-notes.md"
   "$work/goreleaser" release --clean --skip=publish
 else
   package_version=0.1.0-dev
+  printf 'Development snapshot. See CHANGELOG.md for unreleased changes.\n' > "$work/release-notes.md"
   "$work/goreleaser" release --clean --skip=publish --snapshot
 fi
 cp terraform-registry-manifest.json "dist/terraform-provider-oneprovider_${package_version}_manifest.json"
+cp "$work/release-notes.md" "dist/terraform-provider-oneprovider_${package_version}_release_notes.md"

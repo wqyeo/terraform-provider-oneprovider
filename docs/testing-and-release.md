@@ -39,6 +39,8 @@ Generate user-facing documentation with [`tfplugindocs`](https://github.com/hash
 Maintain user-facing changes under `Unreleased` in [CHANGELOG.md](../CHANGELOG.md).
 Before tagging, move those entries to a dated version section, update the
 comparison links, and use that section as the source for the GitLab release notes.
+The tagged package job extracts that exact section into its `_release_notes.md`
+artifact and fails if the section is missing, empty, undated, or duplicated.
 
 1. **Use the selected source address.** Configure `registry.terraform.io/wqyeo/oneprovider` for both local builds and signed GitLab pilot builds. Terraform configurations can use the shorthand `wqyeo/oneprovider`. Document packed layout as `<mirror-root>/registry.terraform.io/wqyeo/oneprovider/terraform-provider-oneprovider_<version>_<os>_<arch>.zip`, signature verification, and a CLI mirror configuration excluding this address from direct discovery before publication. If a different source address becomes necessary after pilot distribution, document a state migration using `terraform state replace-provider`.
 2. **Build on protected SemVer tags.** Use pinned GoReleaser to build archive names and binary names matching [Registry packaging](https://developer.hashicorp.com/terraform/registry/providers/publishing#manually-preparing-a-release). Start with Linux and macOS on `amd64` and `arm64`, plus Windows `amd64`, subject to the [runner and platform smoke matrix](devops-ci-cd.md#runner-and-platform-smoke-matrix). Include Apache-2.0 and required third-party notices. Publish a protocol `6.0` Registry manifest, SHA-256 sums covering the archives and manifest, and a detached binary GPG signature of the sums. Publish the public verification key.
