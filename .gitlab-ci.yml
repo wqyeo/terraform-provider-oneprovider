@@ -124,6 +124,7 @@ fuzz:
 package:
   extends: [.go, .package_rules]
   stage: package
+  dependencies: []
   variables:
     GIT_DEPTH: "0"
   script:

@@ -2,6 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 set -euo pipefail
 
+if [[ -n "$(git status --porcelain --untracked-files=normal)" ]]; then
+  echo "Package builds require a clean Git checkout." >&2
+  exit 1
+fi
+
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"; rm -f -- THIRD_PARTY_NOTICES' EXIT
 version=2.20.3
