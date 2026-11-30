@@ -15,6 +15,7 @@ func TestInventoryEmptyAndInvalid(t *testing.T) {
 	const project = "00000000-0000-4000-8000-000000000001"
 	const vm = `{"id":"9007199254740993","hostname":"vm.example.test","ip":"","location":"Example","location_id":"42"}`
 	const row = `{"uuid":"` + project + `","name":"Example","is_default":0,"instances":0}`
+	const virtual = `{"uuid":"synthetic-virtual-project","name":"Virtual Example","is_default":1,"instances":0}`
 	for _, tc := range []struct {
 		name, response string
 		projects       bool
@@ -22,6 +23,9 @@ func TestInventoryEmptyAndInvalid(t *testing.T) {
 		wantError      ErrorKind
 	}{
 		{name: "empty projects", response: `{"projects":[]}`, projects: true},
+		{name: "virtual default only", response: `{"projects":[` + virtual + `]}`, projects: true},
+		{name: "duplicate virtual default", response: `{"projects":[` + virtual + `,` + virtual + `]}`, projects: true, wantError: PayloadError},
+		{name: "non-default without UUID", response: `{"projects":[` + strings.Replace(virtual, `"is_default":1`, `"is_default":0`, 1) + `]}`, projects: true, wantError: PayloadError},
 		{name: "missing projects", response: `{}`, projects: true, wantError: PayloadError},
 		{name: "null projects", response: `{"projects":null}`, projects: true, wantError: PayloadError},
 		{name: "duplicate project", response: `{"projects":[` + row + `,` + row + `]}`, projects: true, wantError: PayloadError},

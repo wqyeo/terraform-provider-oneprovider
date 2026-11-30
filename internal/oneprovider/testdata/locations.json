@@ -6,7 +6,8 @@
         "id": 42,
         "region": "Example Region",
         "country": "Example Country",
-        "city": "Example City"
+        "city": "Example City",
+        "available_sizes": [44]
       }
     ]
   }

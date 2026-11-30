@@ -8,10 +8,11 @@ import (
 )
 
 type Location struct {
-	ID      DecimalID `json:"id"`
-	City    string    `json:"city"`
-	Country string    `json:"country"`
-	Region  string    `json:"region"`
+	ID               DecimalID   `json:"id"`
+	City             string      `json:"city"`
+	Country          string      `json:"country"`
+	Region           string      `json:"region"`
+	AvailableSizeIDs []DecimalID `json:"available_sizes"`
 }
 
 type Size struct {

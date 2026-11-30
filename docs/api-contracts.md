@@ -2,7 +2,7 @@
 
 Licensed under [CC BY 4.0](LICENSE.md).
 
-Use the workspace's `oneprovider-api` skill, the [public API overview](https://oneprovider.com/en/api-overview), and [OnePanel's API reference](https://panel.op-net.com/api). The supplied **2026-11-30 OnePanel API Access export** documents request parameters and example responses for all first-release routes. The contract notes below distinguish those examples from behavior that still needs live verification. No live API requests were made; the examples reproduced here use synthetic data.
+Use the workspace's `oneprovider-api` skill, the [public API overview](https://oneprovider.com/en/api-overview), and [OnePanel's API reference](https://panel.op-net.com/api). The supplied **2026-11-30 OnePanel API Access export** documents request parameters and example responses for all first-release routes. The contract notes distinguish synthetic examples from live observations.
 
 ## First-release route contracts
 
@@ -74,9 +74,13 @@ The [2026-11-30 sandbox shape probe](https://gitlab.com/wqyeo/oneprovider-terraf
 observed integer JSON IDs in all three catalogs, where the OnePanel examples
 used strings. The provider accepts either encoding and retains the exact
 decimal digits. The scoped listing echoed the configured UUID and returned
-an explicit empty `instances` array. Project discovery also returned a
-non-UUID string; its semantics are still being checked before relaxing
-project validation.
+an explicit empty `instances` array. A [follow-up probe](https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/jobs/18475983936)
+found the configured sandbox UUID alongside a non-UUID entry marked as
+default. Project discovery omits that entry; it still rejects
+non-UUID identifiers on ordinary projects and never falls back to the default.
+The same probe found integer entries in each location's `available_sizes`
+array; eligibility for a tuple still requires a catalog join and confirmation
+of project and template compatibility.
 
 For authorized inventory verification in a private environment, supply the
 existing scoped credential pair and project UUID through the environment, then

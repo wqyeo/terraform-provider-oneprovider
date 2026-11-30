@@ -64,4 +64,23 @@ func TestLiveDiscovery(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Logf("catalogs decoded: %d locations, %d sizes, %d templates", len(locations), len(sizes), len(templates))
+
+	sizeIDs := make(map[DecimalID]struct{}, len(sizes))
+	for _, size := range sizes {
+		sizeIDs[size.ID] = struct{}{}
+	}
+	joined, unlisted := 0, 0
+	for _, location := range locations {
+		for _, id := range location.AvailableSizeIDs {
+			if _, ok := sizeIDs[id]; ok {
+				joined++
+			} else {
+				unlisted++
+			}
+		}
+	}
+	if joined == 0 {
+		t.Fatal("no location availability entries joined to the size catalog")
+	}
+	t.Logf("location-to-size catalog links: %d matched, %d unlisted", joined, unlisted)
 }

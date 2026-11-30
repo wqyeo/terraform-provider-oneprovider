@@ -3,6 +3,12 @@
   "response": {
     "projects": [
       {
+        "uuid": "synthetic-virtual-project",
+        "name": "Virtual Example",
+        "is_default": 1,
+        "instances": 0
+      },
+      {
         "uuid": "00000000-0000-4000-8000-000000000001",
         "name": "Example",
         "is_default": 0,
