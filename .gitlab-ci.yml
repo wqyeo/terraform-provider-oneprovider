@@ -71,6 +71,16 @@ protocol:
     - terraform fmt -check -recursive examples
     - bash .gitlab/ci/validate-examples.sh
 
+docs:
+  extends: .go
+  before_script:
+    - apt-get -qq update
+    - apt-get -qq install --no-install-recommends -y jq
+    - bash .gitlab/ci/install-terraform.sh 1.17.2
+    - export PATH="$CI_PROJECT_DIR/bin:$PATH"
+  script:
+    - bash .gitlab/ci/generate-docs.sh --check
+
 semgrep-sast:
   allow_failure: false
   rules:
