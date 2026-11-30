@@ -31,7 +31,8 @@ mkdir -p "$mirror" "$work/example"
 )
 go version -m "$work/$binary" | grep -F "vcs.revision=$revision"
 go version -m "$work/$binary" | grep -F 'vcs.modified=false'
-go version -m "$work/$binary" | grep -F "main.version=$version"
+chmod +x "$work/$binary"
+test "$("$work/$binary" -version)" = "$version"
 go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 -mode=binary "$work/$binary"
 
 export TF_CLI_CONFIG_FILE="$work/terraform.tfrc"
