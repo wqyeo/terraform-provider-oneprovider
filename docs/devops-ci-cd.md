@@ -82,6 +82,13 @@ At rollout, check whether the initial full-history secret scan has been complete
   present. Confirm which executor ran qualification, its isolation and cleanup
   controls, and the protected production environment's permissions before
   wiring a job to `onecloud-sandbox`.
+- **Read-only discovery:** A protected `main` push builds the discovery probe
+  on the validation runner without OneCloud variables. After dummy
+  qualification and executor review, assign `oneprovider-sandbox` only to
+  the qualified project runner. A Maintainer can then run the manual
+  `verify_onecloud_discovery` job for the authorized project. It uses the probe
+  from the same pipeline with an empty checkout and no cache. The probe calls
+  only the five documented discovery GET routes and reports sanitized results.
 - **Signing and publication:** Inject the signing key only into the approved signing job; verify signatures against the published key and confirm archives match the sums before upload. Give the publisher only the permissions needed for the chosen GitLab release backend and later the GitHub mirror. Keep secrets out of shell tracing and public job output. If a publish job fails partway, inspect existing assets and their checksums before resuming; do not rebuild a version or replace a published file.
 - **Operational ownership:** Maintainers check runner health, queue times, compute quota, and qualification after runner or executor changes. Start troubleshooting a stuck job with its tag set, protected-ref eligibility, runner status, and quota. Investigate failed live jobs for orphaned resources and unblock releases only after verified cleanup. Revoke and rotate credentials if exposed.
 - **Release recovery:** A faulty release is corrected with a new tag. Document how users can pin a known-good version where the state schema allows it, or upgrade to a fixed version when state migration prevents downgrade. Consult the [packaging and release plan](testing-and-release.md#distribution) for immutable assets, mirror installation, and Registry publication.
