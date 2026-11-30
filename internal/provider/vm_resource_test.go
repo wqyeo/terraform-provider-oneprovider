@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
-	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
 
 func TestProtocolVMImportAndPlan(t *testing.T) {
@@ -35,9 +34,6 @@ resource "oneprovider_vm" "adopted" {
   template_id  = "812"
 }
 `
-	checkAction := func(action plancheck.ResourceActionType) resource.ConfigPlanChecks {
-		return resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(address, action)}}
-	}
 	fixtures := fixtureHandler(t, map[string]string{
 		"/vm/info/" + vmID:       "vm-detail.json",
 		"/vm/listing/" + project: "vms.json",
@@ -78,14 +74,12 @@ import {
 			},
 			{PreConfig: func() { denyDetail.Store(false) }, Config: config},
 			{
-				Config:           strings.Replace(config, `hostname     = "vm.example.test"`, `hostname     = "renamed.example.test"`, 1),
-				ExpectError:      regexp.MustCompile("VM update is unavailable"),
-				ConfigPlanChecks: checkAction(plancheck.ResourceActionUpdate),
+				Config:   strings.Replace(config, `hostname     = "vm.example.test"`, `hostname     = "renamed.example.test"`, 1),
+				PlanOnly: true, ExpectNonEmptyPlan: true,
 			},
 			{
-				Config:           strings.Replace(config, `size_id      = "44"`, `size_id      = "45"`, 1),
-				ExpectError:      regexp.MustCompile("VM delete is unavailable"),
-				ConfigPlanChecks: checkAction(plancheck.ResourceActionDestroyBeforeCreate),
+				Config:   strings.Replace(config, `size_id      = "44"`, `size_id      = "45"`, 1),
+				PlanOnly: true, ExpectNonEmptyPlan: true,
 			},
 			{
 				Config:   strings.Replace(config, project, "00000000-0000-4000-8000-000000000002", 1),

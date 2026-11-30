@@ -7,6 +7,7 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -28,16 +29,17 @@ type vmResource struct {
 }
 
 type managedVMModel struct {
-	ID         string   `tfsdk:"id"`
-	VMID       string   `tfsdk:"vm_id"`
-	Project    string   `tfsdk:"project_uuid"`
-	Hostname   string   `tfsdk:"hostname"`
-	LocationID string   `tfsdk:"location_id"`
-	SizeID     string   `tfsdk:"size_id"`
-	TemplateID string   `tfsdk:"template_id"`
-	Status     string   `tfsdk:"status"`
-	IPv4       []string `tfsdk:"ipv4_addresses"`
-	IPv6       []string `tfsdk:"ipv6_addresses"`
+	ID         types.String `tfsdk:"id"`
+	VMID       types.String `tfsdk:"vm_id"`
+	Project    string       `tfsdk:"project_uuid"`
+	Hostname   string       `tfsdk:"hostname"`
+	LocationID string       `tfsdk:"location_id"`
+	SizeID     string       `tfsdk:"size_id"`
+	TemplateID string       `tfsdk:"template_id"`
+	SSHKey     types.String `tfsdk:"ssh_public_key"`
+	Status     types.String `tfsdk:"status"`
+	IPv4       types.Set    `tfsdk:"ipv4_addresses"`
+	IPv6       types.Set    `tfsdk:"ipv6_addresses"`
 }
 
 func newVMResource() resource.Resource { return &vmResource{} }
@@ -58,7 +60,10 @@ func (*vmResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *res
 			"location_id":  schema.StringAttribute{Required: true, PlanModifiers: replacement, Description: "Location ID. Changing it replaces the VM."},
 			"size_id":      schema.StringAttribute{Required: true, PlanModifiers: replacement, Description: "Plan size ID. Changing it replaces the VM."},
 			"template_id":  schema.StringAttribute{Required: true, PlanModifiers: replacement, Description: "OS template ID. Changing it replaces the VM."},
-			"status":       schema.StringAttribute{Computed: true, Description: "Observed OneCloud status."},
+			"ssh_public_key": schema.StringAttribute{
+				Optional: true, PlanModifiers: replacement, Description: "Existing SSH public key, passed at creation. Changing it replaces the VM. Import cannot recover this value.",
+			},
+			"status": schema.StringAttribute{Computed: true, Description: "Observed OneCloud status."},
 			"ipv4_addresses": schema.SetAttribute{
 				Computed: true, ElementType: types.StringType, Description: "Observed IPv4 addresses.",
 			},
@@ -125,22 +130,27 @@ func isDecimalVMID(id string) bool {
 	})
 }
 
+func (state managedVMModel) validIdentity() bool {
+	project, vmID, valid := parseVMIdentity(state.ID.ValueString())
+	return valid && project == state.Project && vmID == state.VMID.ValueString()
+}
+
 func (r *vmResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var previous managedVMModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &previous)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	project, vmID, valid := parseVMIdentity(previous.ID)
-	if !valid || project != previous.Project || vmID != previous.VMID {
+	if !previous.validIdentity() {
 		resp.Diagnostics.AddError("Inconsistent OneCloud VM identity", "The stored VM ID and project UUID do not match the Terraform identity.")
 		return
 	}
-	state, err := r.refresh(ctx, project, vmID)
+	state, err := r.refresh(ctx, previous.Project, previous.VMID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("Unable to refresh OneCloud VM", err.Error())
 		return
 	}
+	state.SSHKey = previous.SSHKey
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -167,7 +177,7 @@ func (r *vmResource) refresh(ctx context.Context, project, vmID string) (managed
 		return managedVMModel{}, err
 	}
 	if detail.Installing {
-		return managedVMModel{}, errors.New("VM detail is still installing; wait for complete identity and provisioning data")
+		return managedVMModel{}, errVMInstalling
 	}
 	inventory, err := r.client.ListVMs(ctx, project)
 	if err != nil {
@@ -181,7 +191,7 @@ func (r *vmResource) refresh(ctx context.Context, project, vmID string) (managed
 		}
 	}
 	if location == "" {
-		return managedVMModel{}, errors.New("the VM was not found in its scoped inventory; location and ownership could not be confirmed")
+		return managedVMModel{}, errVMNotListed
 	}
 	sizes, err := r.client.ListSizes(ctx)
 	if err != nil {
@@ -206,28 +216,20 @@ func (r *vmResource) refresh(ctx context.Context, project, vmID string) (managed
 		return managedVMModel{}, errors.New("the VM's plan and template labels do not identify unique catalog entries")
 	}
 	state := managedVMModel{
-		ID: project + "/" + vmID, VMID: vmID, Project: project, Hostname: detail.Hostname, Status: detail.Status,
+		ID: types.StringValue(project + "/" + vmID), VMID: types.StringValue(vmID),
+		Project: project, Hostname: detail.Hostname, Status: types.StringValue(detail.Status),
 		LocationID: location, SizeID: string(matchingSizes[0]), TemplateID: string(matchingTemplates[0]),
-		IPv4: []string{}, IPv6: []string{},
 	}
+	var ipv4, ipv6 []attr.Value
 	for _, address := range detail.Addresses {
+		value := types.StringValue(address.String())
 		if address.Is4() {
-			state.IPv4 = append(state.IPv4, address.String())
+			ipv4 = append(ipv4, value)
 		} else {
-			state.IPv6 = append(state.IPv6, address.String())
+			ipv6 = append(ipv6, value)
 		}
 	}
+	state.IPv4 = types.SetValueMust(types.StringType, ipv4)
+	state.IPv6 = types.SetValueMust(types.StringType, ipv6)
 	return state, nil
-}
-
-func (*vmResource) Create(_ context.Context, _ resource.CreateRequest, resp *resource.CreateResponse) {
-	resp.Diagnostics.AddError("VM create is unavailable", "This development build supports VM import and refresh only.")
-}
-
-func (*vmResource) Update(_ context.Context, _ resource.UpdateRequest, resp *resource.UpdateResponse) {
-	resp.Diagnostics.AddError("VM update is unavailable", "This development build supports VM import and refresh only.")
-}
-
-func (*vmResource) Delete(_ context.Context, _ resource.DeleteRequest, resp *resource.DeleteResponse) {
-	resp.Diagnostics.AddError("VM delete is unavailable", "This development build supports VM import and refresh only.")
 }

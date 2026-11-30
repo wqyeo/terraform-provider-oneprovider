@@ -4,6 +4,7 @@ package oneprovider
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 )
 
@@ -16,9 +17,10 @@ type Location struct {
 }
 
 type Size struct {
-	ID   DecimalID `json:"id"`
-	Name string    `json:"name"`
-	Type string    `json:"type"`
+	ID              DecimalID   `json:"id"`
+	Name            string      `json:"name"`
+	Type            string      `json:"type"`
+	CreationAllowed json.Number `json:"creation_allowed"`
 }
 
 type Template struct {
