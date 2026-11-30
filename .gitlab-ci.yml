@@ -9,7 +9,7 @@ workflow:
       when: never
     - if: '$CI_COMMIT_BRANCH && $CI_PIPELINE_SOURCE == "push"'
 
-stages: [test, secret-detection, verify]
+stages: [test, secret-detection, verify, package]
 
 include:
   - template: Security/SAST.gitlab-ci.yml
@@ -120,3 +120,33 @@ fuzz:
     - if: '$CI_PIPELINE_SOURCE == "schedule" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
   script:
     - go test ./internal/oneprovider -run '^$' -fuzz '^FuzzResponseEnvelope$' -fuzztime 30s -parallel 2
+
+.package_rules:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_TAG || ($CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH)'
+
+package:
+  extends: [.go, .package_rules]
+  stage: package
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - bash .gitlab/ci/build-packages.sh
+  artifacts:
+    expire_in: 1 week
+    paths:
+      - dist/terraform-provider-oneprovider_*_linux_amd64.zip
+      - dist/terraform-provider-oneprovider_*_manifest.json
+      - dist/terraform-provider-oneprovider_*_SHA256SUMS
+
+smoke_package:
+  extends: [.go, .package_rules]
+  stage: package
+  needs: [package]
+  before_script:
+    - bash .gitlab/ci/install-terraform.sh 1.17.2
+    - export PATH="$CI_PROJECT_DIR/bin:$PATH"
+  script:
+    - version="${CI_COMMIT_TAG#v}"
+    - bash .gitlab/ci/smoke-package.sh "${version:-0.1.0-dev}" "$CI_COMMIT_SHA"

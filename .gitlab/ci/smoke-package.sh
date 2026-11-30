@@ -53,5 +53,5 @@ terraform {
 }
 EOF
 terraform -chdir="$work/example" init -no-color -input=false
-terraform -chdir="$work/example" providers schema -json |
-  grep -o -m1 '"registry.terraform.io/wqyeo/oneprovider"'
+terraform -chdir="$work/example" providers schema -json > "$work/schema.json"
+grep -o -m1 '"registry.terraform.io/wqyeo/oneprovider"' "$work/schema.json"

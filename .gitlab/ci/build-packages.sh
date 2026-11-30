@@ -14,18 +14,24 @@ tar -xzf "$work/$archive" -C "$work" goreleaser
 "$work/goreleaser" check
 
 CGO_ENABLED=0 go run github.com/google/go-licenses/v2@v2.0.1 check \
-  --allowed_licenses Apache-2.0,BSD-2-Clause,BSD-3-Clause,ISC,MIT .
+  --allowed_licenses Apache-2.0,BSD-2-Clause,BSD-3-Clause,ISC,MIT,MPL-2.0 .
 CGO_ENABLED=0 go run github.com/google/go-licenses/v2@v2.0.1 save \
   --save_path "$work/licenses" .
-(
-  cd "$work/licenses"
-  LC_ALL=C find . -type f -print0 | LC_ALL=C sort -z |
-    while IFS= read -r -d '' file; do
-      printf '\n----- %s -----\n\n' "${file#./}"
-      cat -- "$file"
-      printf '\n'
-    done
-) > THIRD_PARTY_NOTICES
+{
+  printf '%s\n\n' 'Third-party notices for terraform-provider-oneprovider' \
+    'Obtain the corresponding dependency source with go mod download <module>@<version> or from the upstream module repository.'
+  CGO_ENABLED=0 go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}}{{end}}{{end}}' . |
+    LC_ALL=C sort -u
+  (
+    cd "$work/licenses"
+    LC_ALL=C find . -type f -print0 | LC_ALL=C sort -z |
+      while IFS= read -r -d '' file; do
+        printf '\n----- %s -----\n\n' "${file#./}"
+        cat -- "$file"
+        printf '\n'
+      done
+  )
+} > THIRD_PARTY_NOTICES
 test -s THIRD_PARTY_NOTICES
 
 if [[ -n "${CI_COMMIT_TAG:-}" ]]; then
