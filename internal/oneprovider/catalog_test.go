@@ -3,6 +3,7 @@
 package oneprovider
 
 import (
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -23,7 +24,7 @@ func TestCatalogEmptyAndInvalid(t *testing.T) {
 		{"null region", "locations", `{"Example":null}`, false},
 		{"duplicate location across regions", "locations", `{"A":[` + location + `],"B":[` + location + `]}`, false},
 		{"no sizes", "sizes", `[]`, true},
-		{"bad size id", "sizes", `[{"id":44,"name":"Small","type":"Example"}]`, false},
+		{"fractional size id", "sizes", `[{"id":44.1,"name":"Small","type":"Example"}]`, false},
 		{"duplicate size", "sizes", `[` + size + `,` + size + `]`, false},
 		{"no templates", "templates", `[]`, true},
 		{"missing template name", "templates", `[{"id":"812"}]`, false},
@@ -66,5 +67,21 @@ func TestCatalogEmptyAndInvalid(t *testing.T) {
 				t.Fatalf("expected invalid API response, got %v", err)
 			}
 		})
+	}
+}
+
+func TestDecimalID(t *testing.T) {
+	const exact = "9007199254740993"
+	for _, body := range []string{exact, `"` + exact + `"`} {
+		var id DecimalID
+		if err := json.Unmarshal([]byte(body), &id); err != nil || string(id) != exact {
+			t.Fatalf("want exact identifier %q, got %q (%v)", exact, id, err)
+		}
+	}
+	for _, body := range []string{`null`, `true`, `-44`, `4e1`, `"44.0"`, `""`} {
+		var id DecimalID
+		if err := json.Unmarshal([]byte(body), &id); err == nil {
+			t.Fatalf("accepted invalid identifier shape %s", body)
+		}
 	}
 }

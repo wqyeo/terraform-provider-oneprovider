@@ -6,7 +6,7 @@ workflow:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true"'
     - if: '$CI_COMMIT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true" && ($CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api")'
 
-stages: [test, secret-detection, verify, package]
+stages: [test, secret-detection, verify, package, sandbox]
 
 include:
   - template: Security/SAST.gitlab-ci.yml
@@ -31,7 +31,7 @@ variables:
 lint:
   extends: .go
   script:
-    - test -z "${ONEPROVIDER_API_KEY+x}${ONEPROVIDER_CLIENT_KEY+x}"
+    - test -z "${ONEPROVIDER_API_KEY+x}${ONEPROVIDER_CLIENT_KEY+x}${ONEPROVIDER_SANDBOX_PROJECT_UUID+x}"
     - test -z "$(gofmt -l .)"
     - go mod tidy -diff
     - go mod verify
@@ -164,3 +164,40 @@ qualify_sandbox:
       allow_failure: true
   script:
     - bash .gitlab/ci/qualify-sandbox.sh
+
+.sandbox_main:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true"'
+
+build_discovery_probe:
+  extends: [.go, .sandbox_main]
+  stage: package
+  dependencies: []
+  variables:
+    CGO_ENABLED: "0"
+  script:
+    - mkdir -p bin
+    - go test -trimpath -c -o bin/onecloud-discovery.test ./internal/oneprovider
+  artifacts:
+    access: maintainer
+    expire_in: 1 day
+    paths: [bin/onecloud-discovery.test]
+
+verify_onecloud_discovery:
+  extends: [.go, .sandbox_main]
+  stage: sandbox
+  tags: [oneprovider-sandbox]
+  when: manual
+  allow_failure: true
+  interruptible: false
+  timeout: 5 minutes
+  retry: 0
+  resource_group: oneprovider-sandbox
+  cache: []
+  dependencies: [build_discovery_probe]
+  variables:
+    GIT_STRATEGY: empty
+  environment:
+    name: onecloud-sandbox
+  script:
+    - ONEPROVIDER_VERIFY_DISCOVERY=1 ./bin/onecloud-discovery.test -test.run '^TestLiveDiscovery$' -test.v -test.timeout 3m

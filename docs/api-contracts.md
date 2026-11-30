@@ -2,7 +2,7 @@
 
 Licensed under [CC BY 4.0](LICENSE.md).
 
-Use the workspace's `oneprovider-api` skill, the [public API overview](https://oneprovider.com/en/api-overview), and [OnePanel's API reference](https://panel.op-net.com/api). The supplied **2026-11-30 OnePanel API Access export** documents request parameters and example responses for all first-release routes. The contract notes below distinguish those examples from behavior that still needs live verification. No live API requests were made; the examples reproduced here use synthetic data.
+Use the workspace's `oneprovider-api` skill, the [public API overview](https://oneprovider.com/en/api-overview), and [OnePanel's API reference](https://panel.op-net.com/api). The supplied **2026-11-30 OnePanel API Access export** documents request parameters and example responses for all first-release routes. The contract notes distinguish synthetic examples from live observations.
 
 ## First-release route contracts
 
@@ -69,6 +69,34 @@ The public overview lists OneCloud project write routes absent from this OnePane
 - Start without automatic client retries. Poll on verified side-effect-free reads only where needed to reconcile a mutation. If later adding bounded retries, restrict them to verified read operations and documented transient conditions. Do not add idempotency headers, enable automatic replay of mutation bodies, or resubmit a mutation after a timeout without the verified API contract and a reconciliation strategy.
 
 ## Release blockers and evidence
+
+The [2026-11-30 sandbox shape probe](https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/jobs/18475761339)
+observed integer JSON IDs in all three catalogs, where the OnePanel examples
+used strings. The provider accepts either encoding and retains the exact
+decimal digits. The scoped listing echoed the configured UUID and returned
+an explicit empty `instances` array. A [follow-up probe](https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/jobs/18475983936)
+found the configured sandbox UUID alongside a non-UUID entry marked as
+default. Project discovery omits that entry; it still rejects
+non-UUID identifiers on ordinary projects and never falls back to the default.
+The same probe found integer entries in each location's `available_sizes`
+array. The [corrected live run](https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/jobs/18476215832)
+decoded 68 locations, 45 sizes, and 23 templates. All 670 location-to-size
+links matched size catalog IDs, so the location data source exposes
+`available_size_ids`. Project/template compatibility, quote currency and
+eligibility, pagination behavior beyond the observed responses, and nonempty
+or inaccessible VM listings still need separate evidence.
+
+The disposable [lifecycle probe](https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/jobs/18477073683)
+verified nonempty scoped inventory, rename through that inventory, and
+empty inventory after destroy. Both scoped listing and VM detail returned
+numeric VM IDs, and scoped listing retained a string `location_id`. VM detail
+omitted provisioning IDs: its plan and template labels matched the selected
+catalog entries in this run. A detail response with identity was followed by
+installation-only responses, so a complete shape alone does not establish
+guest readiness. After destroy, detail returned API code `810` under HTTP
+`200`. One observation does not distinguish absence from denied access;
+continue to preserve state on that error. SSH authentication did not succeed
+within the probe window.
 
 For authorized inventory verification in a private environment, supply the
 existing scoped credential pair and project UUID through the environment, then

@@ -136,6 +136,7 @@ data "oneprovider_vm_templates" "available" {}
 `,
 			Check: resource.ComposeTestCheckFunc(
 				resource.TestCheckResourceAttr("data.oneprovider_vm_locations.available", "locations.42.city", "Example City"),
+				resource.TestCheckTypeSetElemAttr("data.oneprovider_vm_locations.available", "locations.42.available_size_ids.*", "44"),
 				resource.TestCheckResourceAttr("data.oneprovider_vm_sizes.available", "sizes.44.name", "Example Small"),
 				resource.TestCheckResourceAttr("data.oneprovider_vm_templates.available", "templates.812.name", "Example Linux"),
 			),

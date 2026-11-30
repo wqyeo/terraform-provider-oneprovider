@@ -8,21 +8,22 @@ import (
 )
 
 type Location struct {
-	ID      string `json:"id"`
-	City    string `json:"city"`
-	Country string `json:"country"`
-	Region  string `json:"region"`
+	ID               DecimalID   `json:"id"`
+	City             string      `json:"city"`
+	Country          string      `json:"country"`
+	Region           string      `json:"region"`
+	AvailableSizeIDs []DecimalID `json:"available_sizes"`
 }
 
 type Size struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-	Type string `json:"type"`
+	ID   DecimalID `json:"id"`
+	Name string    `json:"name"`
+	Type string    `json:"type"`
 }
 
 type Template struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID   DecimalID `json:"id"`
+	Name string    `json:"name"`
 }
 
 func (c *Client) ListLocations(ctx context.Context) ([]Location, error) {
@@ -38,8 +39,8 @@ func (c *Client) ListLocations(ctx context.Context) ([]Location, error) {
 			return nil, invalidInventory(operation)
 		}
 		for _, item := range items {
-			if !decimalPattern.MatchString(item.ID) || item.City == "" || item.Country == "" ||
-				item.Region == "" || !recordID(seen, item.ID) {
+			if item.ID == "" || item.City == "" || item.Country == "" ||
+				item.Region == "" || !recordID(seen, string(item.ID)) {
 				return nil, invalidInventory(operation)
 			}
 			locations = append(locations, item)
@@ -56,7 +57,7 @@ func (c *Client) ListSizes(ctx context.Context) ([]Size, error) {
 	}
 	seen := make(map[string]struct{}, len(sizes))
 	for _, item := range sizes {
-		if !decimalPattern.MatchString(item.ID) || item.Name == "" || item.Type == "" || !recordID(seen, item.ID) {
+		if item.ID == "" || item.Name == "" || item.Type == "" || !recordID(seen, string(item.ID)) {
 			return nil, invalidInventory(operation)
 		}
 	}
@@ -71,7 +72,7 @@ func (c *Client) ListTemplates(ctx context.Context) ([]Template, error) {
 	}
 	seen := make(map[string]struct{}, len(templates))
 	for _, item := range templates {
-		if !decimalPattern.MatchString(item.ID) || item.Name == "" || !recordID(seen, item.ID) {
+		if item.ID == "" || item.Name == "" || !recordID(seen, string(item.ID)) {
 			return nil, invalidInventory(operation)
 		}
 	}

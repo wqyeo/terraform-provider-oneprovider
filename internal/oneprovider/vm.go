@@ -31,12 +31,12 @@ func (c *Client) GetVM(ctx context.Context, projectUUID, vmID string) (VMDetail,
 	var result struct {
 		Installing *int `json:"is_installing"`
 		Server     *struct {
-			ID          string `json:"id"`
-			ProjectUUID string `json:"project_uuid"`
-			Hostname    string `json:"hostname"`
-			Status      string `json:"status"`
-			Plan        string `json:"plan"`
-			Template    string `json:"template"`
+			ID          DecimalID `json:"id"`
+			ProjectUUID string    `json:"project_uuid"`
+			Hostname    string    `json:"hostname"`
+			Status      string    `json:"status"`
+			Plan        string    `json:"plan"`
+			Template    string    `json:"template"`
 		} `json:"server_info"`
 		IPs []struct {
 			IP   string `json:"ip"`
@@ -56,11 +56,11 @@ func (c *Client) GetVM(ctx context.Context, projectUUID, vmID string) (VMDetail,
 		}
 	}
 	vm := result.Server
-	if vm == nil || !decimalPattern.MatchString(vm.ID) || !ValidUUID(vm.ProjectUUID) ||
+	if vm == nil || vm.ID == "" || !ValidUUID(vm.ProjectUUID) ||
 		vm.Hostname == "" || vm.Status == "" || vm.Plan == "" || vm.Template == "" || result.IPs == nil {
 		return VMDetail{}, invalidInventory(operation)
 	}
-	if vm.ID != vmID || !strings.EqualFold(vm.ProjectUUID, projectUUID) {
+	if string(vm.ID) != vmID || !strings.EqualFold(vm.ProjectUUID, projectUUID) {
 		return VMDetail{}, &Error{Operation: operation, Kind: ScopeError, StatusCode: http.StatusOK}
 	}
 
@@ -74,7 +74,7 @@ func (c *Client) GetVM(ctx context.Context, projectUUID, vmID string) (VMDetail,
 		addresses = append(addresses, addr)
 	}
 	return VMDetail{
-		ID:          vm.ID,
+		ID:          string(vm.ID),
 		ProjectUUID: vm.ProjectUUID,
 		Hostname:    vm.Hostname,
 		Status:      vm.Status,

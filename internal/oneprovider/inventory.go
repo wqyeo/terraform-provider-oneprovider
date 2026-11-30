@@ -25,11 +25,11 @@ type Project struct {
 }
 
 type VM struct {
-	ID         string  `json:"id"`
-	Hostname   string  `json:"hostname"`
-	IP         *string `json:"ip"`
-	Location   string  `json:"location"`
-	LocationID string  `json:"location_id"`
+	ID         DecimalID `json:"id"`
+	Hostname   string    `json:"hostname"`
+	IP         *string   `json:"ip"`
+	Location   string    `json:"location"`
+	LocationID string    `json:"location_id"`
 }
 
 func (c *Client) ListProjects(ctx context.Context) ([]Project, error) {
@@ -45,14 +45,29 @@ func (c *Client) ListProjects(ctx context.Context) ([]Project, error) {
 	}
 
 	seen := make(map[string]struct{}, len(result.Projects))
+	projects := make([]Project, 0, len(result.Projects))
+	sawVirtualDefault := false
 	for _, project := range result.Projects {
-		if !ValidUUID(project.UUID) || project.Name == "" || project.IsDefault == nil ||
+		if project.Name == "" || project.IsDefault == nil ||
 			(*project.IsDefault != 0 && *project.IsDefault != 1) || project.Instances == nil ||
-			*project.Instances < 0 || !recordID(seen, strings.ToLower(project.UUID)) {
+			*project.Instances < 0 {
 			return nil, invalidInventory(operation)
 		}
+		if !ValidUUID(project.UUID) {
+			// OneCloud can include a virtual default with no usable project UUID.
+			// Never use it as the scope for inventory or a future VM operation.
+			if *project.IsDefault != 1 || strings.TrimSpace(project.UUID) == "" || sawVirtualDefault {
+				return nil, invalidInventory(operation)
+			}
+			sawVirtualDefault = true
+			continue
+		}
+		if !recordID(seen, strings.ToLower(project.UUID)) {
+			return nil, invalidInventory(operation)
+		}
+		projects = append(projects, project)
 	}
-	return result.Projects, nil
+	return projects, nil
 }
 
 func (c *Client) ListVMs(ctx context.Context, projectUUID string) ([]VM, error) {
@@ -73,8 +88,8 @@ func (c *Client) ListVMs(ctx context.Context, projectUUID string) ([]VM, error) 
 
 	seen := make(map[string]struct{}, len(result.Instances))
 	for _, vm := range result.Instances {
-		if !decimalPattern.MatchString(vm.ID) || vm.Hostname == "" || vm.IP == nil ||
-			vm.Location == "" || !decimalPattern.MatchString(vm.LocationID) || !recordID(seen, vm.ID) {
+		if vm.ID == "" || vm.Hostname == "" || vm.IP == nil ||
+			vm.Location == "" || !decimalPattern.MatchString(vm.LocationID) || !recordID(seen, string(vm.ID)) {
 			return nil, invalidInventory(operation)
 		}
 	}

@@ -170,7 +170,8 @@ func newVMsDataSource() datasource.DataSource {
 			}
 			rows := make(map[string]vmModel, len(items))
 			for _, item := range items {
-				rows[item.ID] = vmModel{item.ID, item.Hostname, *item.IP, item.Location, item.LocationID}
+				id := string(item.ID)
+				rows[id] = vmModel{id, item.Hostname, *item.IP, item.Location, item.LocationID}
 			}
 			return rows, nil
 		},
