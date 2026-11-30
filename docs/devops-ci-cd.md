@@ -95,6 +95,11 @@ At rollout, check whether the initial full-history secret scan has been complete
   refill minimums. Catalog estimates alone cannot rule out a refill. Confirm
   prepaid headroom and refill settings in OnePanel; never change those settings
   or approve a bandwidth-overage quote as part of Terraform acceptance.
+- **Guest access:** When the sandbox runner cannot reach guest SSH, use an
+  approved host. Generate the test key on that host and send only its public
+  key with the protected Terraform job. Hand off the VM address privately,
+  keep the observation window bounded, and verify teardown. Record successful
+  authentication separately from the Terraform job result.
 - **Signing and publication:** Inject the signing key only into the approved signing job; verify signatures against the published key and confirm archives match the sums before upload. Give the publisher only the permissions needed for the chosen GitLab release backend and later the GitHub mirror. Keep secrets out of shell tracing and public job output. If a publish job fails partway, inspect existing assets and their checksums before resuming; do not rebuild a version or replace a published file.
 - **Operational ownership:** Maintainers check runner health, queue times, compute quota, and qualification after runner or executor changes. Start troubleshooting a stuck job with its tag set, protected-ref eligibility, runner status, and quota. Investigate failed live jobs for orphaned resources and unblock releases only after verified cleanup. Revoke and rotate credentials if exposed.
 - **Release recovery:** A faulty release is corrected with a new tag. Document how users can pin a known-good version where the state schema allows it, or upgrade to a fixed version when state migration prevents downgrade. Consult the [packaging and release plan](testing-and-release.md#distribution) for immutable assets, mirror installation, and Registry publication.
