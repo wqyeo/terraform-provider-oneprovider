@@ -2,7 +2,7 @@
 
 An unofficial Terraform provider for OneProvider. The initial release targets
 OneCloud discovery and the VM lifecycle. See the [implementation plan](docs/plan.md)
-for scope and release status.
+for scope and the [changelog](CHANGELOG.md) for notable changes.
 
 ## Local development
 
