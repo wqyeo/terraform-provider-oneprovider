@@ -41,6 +41,7 @@ lint:
     - go mod verify
     - go vet ./...
     - go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+    - bash .gitlab/ci/lint-shell.sh
 
 unit:
   extends: .go
