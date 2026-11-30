@@ -41,11 +41,16 @@ resource "oneprovider_vm" "adopted" {
 		"/vm/templates":          "templates.json",
 	})
 	var denyDetail atomic.Bool
+	var installing atomic.Bool
 	resource.Test(t, resource.TestCase{
 		IsUnitTest: true,
 		ProtoV6ProviderFactories: offlineProvider(t, http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 			if denyDetail.Load() && req.Method == http.MethodGet && req.URL.Path == "/vm/info/"+vmID {
 				w.WriteHeader(http.StatusForbidden)
+				return
+			}
+			if installing.Load() && req.Method == http.MethodGet && req.URL.Path == "/vm/info/"+vmID {
+				w.Write([]byte(`{"result":"success","response":{"is_installing":1}}`))
 				return
 			}
 			fixtures.ServeHTTP(w, req)
@@ -67,7 +72,15 @@ import {
 			},
 			{Config: config},
 			{
-				PreConfig:   func() { denyDetail.Store(true) },
+				PreConfig: func() { installing.Store(true) },
+				Config:    config,
+				Check:     resource.TestCheckResourceAttr(address, "id", project+"/"+vmID),
+			},
+			{
+				PreConfig: func() {
+					installing.Store(false)
+					denyDetail.Store(true)
+				},
 				Config:      config,
 				PlanOnly:    true,
 				ExpectError: regexp.MustCompile("Unable to refresh OneCloud VM"),

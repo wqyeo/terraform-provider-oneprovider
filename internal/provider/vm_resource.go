@@ -146,6 +146,11 @@ func (r *vmResource) Read(ctx context.Context, req resource.ReadRequest, resp *r
 		return
 	}
 	state, err := r.refresh(ctx, previous.Project, previous.VMID.ValueString())
+	if errors.Is(err, errVMInstalling) {
+		resp.Diagnostics.AddWarning("OneCloud VM is still installing",
+			"Terraform retained the last verified state. Apply operations still require a fresh scope check.")
+		return
+	}
 	if err != nil {
 		resp.Diagnostics.AddError("Unable to refresh OneCloud VM", err.Error())
 		return
