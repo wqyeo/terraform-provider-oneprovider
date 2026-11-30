@@ -96,5 +96,11 @@ func (*oneProvider) Resources(context.Context) []func() resource.Resource {
 }
 
 func (*oneProvider) DataSources(context.Context) []func() datasource.DataSource {
-	return []func() datasource.DataSource{newProjectsDataSource, newVMsDataSource}
+	return []func() datasource.DataSource{
+		newProjectsDataSource,
+		newVMsDataSource,
+		newLocationsDataSource,
+		newSizesDataSource,
+		newTemplatesDataSource,
+	}
 }

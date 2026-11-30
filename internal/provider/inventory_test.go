@@ -114,3 +114,31 @@ data "oneprovider_vms" "scoped" {
 		}},
 	})
 }
+
+func TestProtocolProvisioningCatalog(t *testing.T) {
+	requireTerraform(t)
+	resource.Test(t, resource.TestCase{
+		IsUnitTest: true,
+		ProtoV6ProviderFactories: offlineProvider(t, fixtureHandler(t, map[string]string{
+			"/vm/locations": "locations.json",
+			"/vm/sizes":     "sizes.json",
+			"/vm/templates": "templates.json",
+		})),
+		Steps: []resource.TestStep{{
+			Config: `
+provider "oneprovider" {
+  api_key    = "test-api"
+  client_key = "test-client"
+}
+data "oneprovider_vm_locations" "available" {}
+data "oneprovider_vm_sizes" "available" {}
+data "oneprovider_vm_templates" "available" {}
+`,
+			Check: resource.ComposeTestCheckFunc(
+				resource.TestCheckResourceAttr("data.oneprovider_vm_locations.available", "locations.42.city", "Example City"),
+				resource.TestCheckResourceAttr("data.oneprovider_vm_sizes.available", "sizes.44.name", "Example Small"),
+				resource.TestCheckResourceAttr("data.oneprovider_vm_templates.available", "templates.812.name", "Example Linux"),
+			),
+		}},
+	})
+}

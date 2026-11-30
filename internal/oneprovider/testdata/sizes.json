@@ -1,0 +1,11 @@
+{
+  "result": "success",
+  "response": [
+    {
+      "id": "44",
+      "name": "Example Small",
+      "type": "example",
+      "creation_allowed": "1"
+    }
+  ]
+}
