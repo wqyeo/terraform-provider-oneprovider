@@ -70,6 +70,15 @@ The public overview lists OneCloud project write routes absent from this OnePane
 
 ## Release blockers and evidence
 
+For authorized inventory verification in a private environment, supply the
+existing scoped credential pair and project UUID through the environment, then
+run `ONEPROVIDER_VERIFY_DISCOVERY=1 go test ./internal/oneprovider -run '^TestLiveDiscovery$' -count=1 -v`.
+`ONEPROVIDER_SANDBOX_PROJECT_UUID` must identify the authorized OneCloud project.
+The test reports collection counts and scope consistency without printing raw
+responses or identifiers. Run it with a known empty project to record empty
+inventory. Count agreement alone does not prove that no pagination mechanism
+exists, or that the project can use any particular combination of catalog IDs.
+
 | Risk | Resolution before publishing the affected feature |
 | --- | --- |
 | Plan options do not match create/read values | Verify a supported tuple in an authorized test project and import the result. Change the schema before publishing if the API cannot round-trip a proposed selector. |
