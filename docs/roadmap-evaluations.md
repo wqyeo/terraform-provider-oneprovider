@@ -29,11 +29,25 @@ fixtures. Ordering and cancellation remain out of scope.
 | Reserved-IP attachments | `GET /vm/ips/list` shows `ip`, `location`, `instance_id`, and `status`. `POST /vm/ips/add` takes `vm_id` and `ip`; `remove` adds `keep_ip`. Confirm account/VM ownership, location and address-family constraints, billing, and whether detach retains or releases the address. Import by VM identity plus canonical address only if both can be confirmed. |
 | OneCloud reverse DNS | `POST /vm/rdns/get` is a lookup taking `ip` and returning one `response.record`. `add` and `edit` take `ip` and `domain`; `delete` takes `ip`. Verify address entitlement, address/record cardinality, hostname normalization, propagation, and whether delete resets a default record. Import by address only when cardinality and entitlements are confirmed. |
 
-Track each viable candidate separately once verified. Use one Terraform
-owner per IP association or PTR; avoid also exposing the same binding as
-a configurable field of the parent VM or IP resource. SSH key assignment
-via `/vm/sshkeys/assign` has no verified binding read-back or revoke
-behavior, so it does not yet support declarative guest key attachment.
+Account SSH keys are the first candidate. Use the exact account key UUID
+for refresh and import; match the returned public value and name when
+verifying writes. Delete must remove only the account key. Before scheduling
+delivery, check whether deleting an account key changes access to a guest
+that was provisioned with it. The VM's `ssh_public_key` still supplies only
+the create-time public key; it does not manage an account key or assignment.
+
+Keep reserved-IP attachments separate from address reservations. A managed
+attachment may detach only if `keep_ip=true` preserves the same reservation
+and the resulting billable state is understood. Reject primary IPs and
+require an observable VM/project binding. For PTR records, require an
+authoritative distinction between no record and an inaccessible address and
+verify whether deletion restores a default. Neither resource should also be
+configurable on the parent VM. Neither is ready to schedule.
+
+The [CLI networking investigation][cli-networking] covers request forms and
+read-back with loopback fixtures. It did not verify API writes live.
+`/vm/sshkeys/assign` lacks authoritative per-VM read-back or revoke behavior,
+so defer declarative guest key assignments.
 
 ## In-place VM resize (#15)
 
@@ -41,6 +55,11 @@ behavior, so it does not yet support declarative guest key attachment.
 only `response.message`. VM detail exposes a textual plan label, while the
 size catalog exposes IDs. Require authoritative target-size read-back and
 pending/completion signals before using this route in Terraform.
+The [CLI preflight][cli-resize] observed a location that advertised the
+target's size type while excluding the exact size ID. Base eligibility
+checks on the exact ID. An advertised plan rate does not establish the
+account's charge, and the documented message asking for a reboot does not
+say what must reboot or when a change is complete.
 
 Test upgrades and downgrades separately on authorized disposable VMs.
 Record supported size pairs, region and storage constraints, downtime,
@@ -60,28 +79,48 @@ under `/project`. `/tag/listing/{project_uuid}` lists IDs, project UUIDs,
 and assignees. The export does not establish OneCloud project mutations or
 prove that tags can target OneCloud VMs.
 
-Verify ownership, identity and import, readable bindings, and deletion
-cascades before exposing writes. Check default-project restrictions and
-whether removal or reassignment changes services, tags, or bindings.
-Use distinct OneCloud and general project identities, and a separate
-resource for any verified association.
+Decision: keep the existing OneCloud project data source and defer managed
+projects, tags, and bindings. The verified OneCloud UUID scopes VM reads;
+it is not evidence of ownership in the general service project namespace.
+For a general project, a future import would require the exact UUID and
+account scope, and default projects must not be adopted as deletable.
+For a tag, require an exact tag ID in its general project on read and import.
+The reference says tag deletion removes assignments. Project deletion
+effects for members and scoped tags are undocumented; a fresh zero-member
+and zero-tag check would be necessary but would not establish the cascade.
+
+The [CLI project investigation][cli-projects] verified that the documented
+project detail includes typed members but project and tag assignment
+writes accept a bare `service_id`. Tag assignees lack a type in the examples.
+Neither guarantees correct targeting if a OneCloud VM and dedicated server
+share a numeric ID. Do not propose an association resource until the API
+can unambiguously select and read back a typed binding and the effect of
+unassigning is documented. Any viable binding must have a single Terraform
+owner.
 
 ## Public Registry and compatibility (#17, #18)
 
 On 2026-11-30, the public GitHub profile for `wqyeo` returned HTTP 200.
 The public `wqyeo/terraform-provider-oneprovider` repository API and the
-Registry's `wqyeo/oneprovider` lookup both returned HTTP 404. The public
-profile alone does not establish publishing authority. After the pilot,
-verify namespace and public repository control, commit and tag agreement,
-and the GitLab signature and asset checksums on the GitHub mirror.
-Register the key, then verify clean Registry installation and rendered docs.
+Registry's `wqyeo/oneprovider` lookup both returned HTTP 404, including a
+recheck on 2026-12-01. The public profile alone does not establish publishing
+authority. The authenticated publisher must confirm control of the public
+GitHub repository and the Terraform Registry namespace.
 
-Proposed v1 policy: support Terraform CLI 1.11 or later on the platforms
-proven by native package smoke tests and listed in release notes. Once
-released, preserve schema behavior and import IDs in compatible releases.
-Deprecate before removal, document configuration and import changes, and
-ship versioned state upgraders where needed. Document downgrade limitations
-when state upgrades are irreversible. Before v1.0.0, upgrade real state
-from a prior release, verify an unchanged plan, and run packaged installation
-and authorized lifecycle smoke tests. These require a prior published binary
-and state created by it.
+After the pilot, mirror the GitLab source commit and `v0.1.0` tag and check
+that the tags resolve to the same commit. Publish a finalized GitHub release
+with the identical archive, protocol manifest, checksums and signature
+downloaded from GitLab. Compare the bytes and verify the detached signature
+against the trusted primary fingerprint. After the namespace owner registers
+the public key and publishes the provider, use a fresh Terraform working
+directory with no development override or filesystem mirror to check
+`terraform init`, the provider lockfile, and `terraform providers schema -json`.
+Check the rendered Registry provider, VM and five data source pages.
+
+The [compatibility policy and v1.0.0 release gates](compatibility.md) track
+the supported Terraform and platform matrix, schema commitments, and the
+prior-release state upgrade required before declaring stability.
+
+[cli-networking]: https://gitlab.com/wqyeo/oneprovider-cli/-/issues/12
+[cli-resize]: https://gitlab.com/wqyeo/oneprovider-cli/-/issues/13
+[cli-projects]: https://gitlab.com/wqyeo/oneprovider-cli/-/issues/16
