@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-01
+
 ### Added
 
 - Unofficial OneProvider provider for Terraform 1.11 and later, using plugin
@@ -19,5 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Create, rename, import, and destroy OneCloud VMs in an explicit project.
   VMs can receive an SSH public key at creation. The provider retains state
   when deletion is uncertain and never approves a bandwidth-overage charge.
+- The GitLab pilot package supports Linux amd64 via a Terraform filesystem
+  mirror. The pilot was tested with Terraform 1.11.4 and 1.17.2.
 
-[Unreleased]: https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/commits/main
+[Unreleased]: https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/compare/v0.1.0...main
+[0.1.0]: https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/releases/v0.1.0

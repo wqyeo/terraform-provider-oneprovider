@@ -4,6 +4,14 @@ An unofficial Terraform provider for OneProvider. The initial release targets
 OneCloud discovery and the VM lifecycle. See the [implementation plan](docs/plan.md)
 for scope and the [changelog](CHANGELOG.md) for notable changes.
 
+## Install the GitLab pilot
+
+The `v0.1.0` pilot is for Linux amd64 and was tested with Terraform 1.11.4
+and 1.17.2. Download it from the [GitLab release] and follow the
+[signed filesystem-mirror installation guide](docs/testing-and-release.md#install-the-gitlab-pilot).
+
+[GitLab release]: https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/releases/v0.1.0
+
 ## Local development
 
 Install the Go and Terraform releases pinned in [`.tool-versions`](.tool-versions)
