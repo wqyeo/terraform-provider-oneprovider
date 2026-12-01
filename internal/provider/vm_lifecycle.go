@@ -18,9 +18,9 @@ import (
 )
 
 const (
-	vmCreateTimeout = 10 * time.Minute
-	vmChangeTimeout = 3 * time.Minute
-	vmPollInterval  = 3 * time.Second
+	vmCreateTimeout      = 10 * time.Minute
+	vmChangeTimeout      = 3 * time.Minute
+	readBackPollInterval = 3 * time.Second
 )
 
 var (
@@ -197,7 +197,7 @@ func (r *vmResource) Delete(ctx context.Context, req resource.DeleteRequest, res
 			"No charge was approved. Terraform retained the resource; review the quote in OnePanel.")
 		return
 	}
-	err = waitVM(ctx, func() (bool, error) {
+	err = waitForCondition(ctx, func() (bool, error) {
 		inventory, err := r.client.ListVMs(ctx, previous.Project)
 		if err != nil {
 			return false, err
@@ -227,7 +227,7 @@ func sameVMSelectors(actual, planned managedVMModel) bool {
 
 func (r *vmResource) waitForVM(ctx context.Context, planned managedVMModel, afterCreate bool) (managedVMModel, error) {
 	var observed managedVMModel
-	err := waitVM(ctx, func() (bool, error) {
+	err := waitForCondition(ctx, func() (bool, error) {
 		state, err := r.refresh(ctx, planned.Project, planned.VMID.ValueString())
 		if err != nil {
 			var apiErr *oneprovider.Error
@@ -251,14 +251,14 @@ func (r *vmResource) waitForVM(ctx context.Context, planned managedVMModel, afte
 	return observed, err
 }
 
-func waitVM(ctx context.Context, check func() (bool, error)) error {
+func waitForCondition(ctx context.Context, check func() (bool, error)) error {
 	for ctx.Err() == nil {
 		if ready, err := check(); ready || err != nil {
 			return err
 		}
 		select {
 		case <-ctx.Done():
-		case <-time.After(vmPollInterval):
+		case <-time.After(readBackPollInterval):
 		}
 	}
 	return ctx.Err()
