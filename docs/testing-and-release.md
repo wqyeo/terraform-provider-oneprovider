@@ -59,11 +59,50 @@ bash .gitlab/ci/verify-signature.sh \
   "$CHECKSUMS" "$APPROVED_PUBLIC_KEY_FILE" "$APPROVED_PRIMARY_FINGERPRINT"
 ```
 
-Use an independently verified fingerprint. Verify downloaded release bytes
-by running the same check before putting the ZIP in the packed mirror. For
-`v0.1.0`, pin `version = "= 0.1.0"` and configure a `filesystem_mirror` for
-`wqyeo/oneprovider` in a session-specific CLI configuration. If adding a
-`direct` installation method for unrelated providers, set
-`exclude = ["registry.terraform.io/wqyeo/oneprovider"]` on it.
-
 For each release, record the tested Terraform/platform ranges, notable API limitations, schema changes, and any upgrade instructions. For compatible schema changes, increment the schema version when needed and implement state upgraders; exercise upgrades using state from a prior release. Use a new tag for fixes rather than replacing existing archives. Pin pilot deployments to tested versions and keep the dependency lockfile in version control.
+
+## Install the GitLab pilot
+
+Download the Linux amd64 ZIP, manifest, `SHA256SUMS`, detached `.sig`, and
+public key from the [GitLab release](https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/releases/v0.1.0)
+into one directory. Obtain the trusted primary fingerprint independently
+from the maintainer. From a trusted checkout of this repository, verify the
+downloaded files and copy the ZIP into a packed mirror:
+
+```sh
+download=/absolute/path/to/downloads
+mirror=/absolute/path/to/mirror
+prefix=terraform-provider-oneprovider_0.1.0
+bash .gitlab/ci/verify-signature.sh "$download/${prefix}_SHA256SUMS" \
+  "$download/oneprovider-signing-key.asc" "$APPROVED_PRIMARY_FINGERPRINT"
+```
+
+Continue only after verification succeeds:
+
+```sh
+provider_dir="$mirror/registry.terraform.io/wqyeo/oneprovider"
+mkdir -p "$provider_dir"
+cp "$download/${prefix}_linux_amd64.zip" "$provider_dir/"
+```
+
+Set `TF_CLI_CONFIG_FILE` to a session-specific Terraform CLI configuration
+like this one, using the mirror's absolute path:
+
+```hcl
+provider_installation {
+  filesystem_mirror {
+    path    = "/absolute/path/to/mirror"
+    include = ["registry.terraform.io/wqyeo/oneprovider"]
+  }
+  direct {
+    exclude = ["registry.terraform.io/wqyeo/oneprovider"]
+  }
+}
+```
+
+Use `source = "wqyeo/oneprovider"` and `version = "= 0.1.0"` in the
+configuration's `required_providers` block. Run `terraform init`, keep
+`.terraform.lock.hcl` in version control, and run `terraform providers schema -json`
+to confirm that Terraform loads the plugin. Terraform may label the mirror
+install unauthenticated; the detached signature check above authenticates
+the archive before installation.
