@@ -3,12 +3,12 @@
 page_title: "oneprovider_ssh_key Resource - OneProvider"
 subcategory: ""
 description: |-
-  Manages one public SSH key in the configured OneCloud account. Keys are account-wide, not project-scoped. This resource does not assign keys to guests. In sandbox acceptance, deleting the account key did not revoke it from an existing VM.
+  Manages one public SSH key in the configured OneCloud account. Keys are account-wide, not project-scoped. This resource does not assign keys to guests. In sandbox acceptance, renaming and deleting the account key did not revoke access to an existing VM. OneCloud accepted a new VM request with a deleted key identifier, but the new guest did not accept that key. A successful VM create is not an SSH access check.
 ---
 
 # oneprovider_ssh_key (Resource)
 
-Manages one public SSH key in the configured OneCloud account. Keys are account-wide, not project-scoped. This resource does not assign keys to guests. In sandbox acceptance, deleting the account key did not revoke it from an existing VM.
+Manages one public SSH key in the configured OneCloud account. Keys are account-wide, not project-scoped. This resource does not assign keys to guests. In sandbox acceptance, renaming and deleting the account key did not revoke access to an existing VM. OneCloud accepted a new VM request with a deleted key identifier, but the new guest did not accept that key. A successful VM create is not an SSH access check.
 
 ## Example Usage
 

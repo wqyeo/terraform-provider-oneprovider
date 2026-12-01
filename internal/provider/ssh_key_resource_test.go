@@ -7,9 +7,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -20,11 +22,7 @@ import (
 func TestProtocolSSHKeyLifecycle(t *testing.T) {
 	requireTerraform(t)
 	const id, address = "Key_123.ab", "oneprovider_ssh_key.test"
-	key, err := ssh.NewPublicKey(ed25519.NewKeyFromSeed(make([]byte, ed25519.SeedSize)).Public())
-	if err != nil {
-		t.Fatal(err)
-	}
-	public := strings.TrimSpace(string(ssh.MarshalAuthorizedKey(key)))
+	public := testSSHPublicKey(t)
 	var mu sync.Mutex
 	var current []oneprovider.SSHKey
 	var previous []oneprovider.SSHKey
@@ -112,4 +110,58 @@ resource "oneprovider_ssh_key" "test" {
 	if len(current) != 0 || !slices.Equal(writes, []string{"/vm/sshkey/new", "/vm/sshkey/edit", "/vm/sshkey/delete"}) {
 		t.Fatalf("expected one create, rename, and destroy, got %v", writes)
 	}
+}
+
+func TestProtocolSSHKeyCreateDoesNotAdoptAfterRejection(t *testing.T) {
+	requireTerraform(t)
+	public := testSSHPublicKey(t)
+	config := fmt.Sprintf(`
+provider "oneprovider" {
+  api_key    = "test-api"
+  client_key = "test-client"
+}
+resource "oneprovider_ssh_key" "test" {
+  name       = "example-key"
+  public_key = %q
+}
+`, public)
+
+	var creates atomic.Int32
+	handler := http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		switch {
+		case req.Method == http.MethodGet && req.URL.Path == "/vm/sshkeys/list":
+			if creates.Load() == 0 {
+				fmt.Fprint(w, `{"result":"success","response":{"keys":[]}}`)
+				return
+			}
+			// The account now has a matching key, but this create was rejected.
+			fmt.Fprintf(w, `{"result":"success","response":{"keys":[{"uuid":"other-key","name":"example-key","value":%q}]}}`, public)
+		case req.Method == http.MethodPost && req.URL.Path == "/vm/sshkey/new":
+			creates.Add(1)
+			fmt.Fprint(w, `{"result":"error","error":{"code":801,"message":"synthetic rejection"}}`)
+		default:
+			t.Errorf("unexpected request after a rejected create: %s %s", req.Method, req.URL.Path)
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	})
+	resource.Test(t, resource.TestCase{
+		IsUnitTest:               true,
+		ProtoV6ProviderFactories: offlineProvider(t, handler),
+		Steps: []resource.TestStep{{
+			Config:      config,
+			ExpectError: regexp.MustCompile("Account SSH key creation was not confirmed"),
+		}},
+	})
+	if creates.Load() != 1 {
+		t.Fatalf("expected exactly one create attempt, got %d", creates.Load())
+	}
+}
+
+func testSSHPublicKey(t *testing.T) string {
+	t.Helper()
+	key, err := ssh.NewPublicKey(ed25519.NewKeyFromSeed(make([]byte, ed25519.SeedSize)).Public())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.TrimSpace(string(ssh.MarshalAuthorizedKey(key)))
 }

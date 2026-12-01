@@ -46,7 +46,9 @@ func (*sshKeyResource) Metadata(_ context.Context, req resource.MetadataRequest,
 func (*sshKeyResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		Description: "Manages one public SSH key in the configured OneCloud account. Keys are account-wide, not project-scoped. " +
-			"This resource does not assign keys to guests. In sandbox acceptance, deleting the account key did not revoke it from an existing VM.",
+			"This resource does not assign keys to guests. In sandbox acceptance, renaming and deleting the account key " +
+			"did not revoke access to an existing VM. OneCloud accepted a new VM request with a deleted key identifier, " +
+			"but the new guest did not accept that key. A successful VM create is not an SSH access check.",
 		Attributes: map[string]schema.Attribute{
 			"id":   schema.StringAttribute{Computed: true, Description: "Exact account key identifier (returned by OneCloud as uuid)."},
 			"name": schema.StringAttribute{Required: true, Description: "Account key name. Renaming preserves the identifier and public key material."},
