@@ -3,8 +3,8 @@
 Licensed under [CC BY 4.0](LICENSE.md).
 
 These evaluations use documented routes and response examples from the
-2026-11-30 OnePanel API Access export. Live entitlements, absence signals,
-and side effects remain unverified.
+2026-11-30 OnePanel API Access export and the linked sandbox observations.
+Treat untested entitlement, absence, and side-effect cases as unknown.
 
 ## Dedicated-server inventory (#13)
 
@@ -29,6 +29,10 @@ authorized for this probe. The probe calls detail only if the exact ID
 appears in the list. An excluded or absent server does not prove a particular
 entitlement rule; verify forbidden and missing detail separately with an
 authorized server and appropriately scoped credentials.
+
+The [protected list probe][dedicated-probe] verified a nonempty list with
+unique decimal IDs. It did not read detail because no dedicated-server ID
+was authorized for the probe.
 
 ## SSH keys and networking (#14)
 
@@ -55,8 +59,15 @@ configurable on the parent VM. Neither is ready to schedule.
 
 The [CLI networking investigation][cli-networking] covers request forms and
 read-back with loopback fixtures. It did not verify API writes live.
-`/vm/sshkeys/assign` lacks authoritative per-VM read-back or revoke behavior,
-so defer declarative guest key assignments.
+The OnePanel export lists `/vm/sshkeys/assign`, while the [public API
+overview][public-api] lists `/vm/sshkey/assign`. Neither establishes
+authoritative per-VM read-back or revoke behavior. Defer declarative guest
+key assignments.
+
+The [sandbox preflight][network-preflight] found no active IP reservation.
+A [lookup on the disposable VM's own IPv4][resize-power-probe] returned an
+error envelope under HTTP 200 before any PTR changes. This cannot establish
+whether the record was absent or the lookup was denied.
 
 ## In-place VM resize (#15)
 
@@ -78,6 +89,14 @@ delivering in-place semantics, test an upgrade from prior replacement-era
 state, a no-op without a size change, and an in-place plan followed by a
 no-op for each supported transition.
 
+**Decision:** retain replacement for size changes. Both sandbox runs
+confirmed an upgrade from size 70 to 71 in location 187 by reading the
+same VM's detail. The [follow-up][resize-power-probe] verified that the VM
+reported offline and then online, and rechecked the upgraded plan. The API
+still rejected 71 to 70. The 33-second offline-to-online interval measures
+control-plane reporting, not guest downtime. The catalogue rates do not
+establish billing effects. Both runs verified teardown.
+
 ## Project and tag management (#16)
 
 `GET /vm/project/list` returns `response.projects[]` with a OneCloud
@@ -85,8 +104,10 @@ instance count; its UUID scopes `/vm/listing/{project_uuid}`.
 `GET /project/listing/` lists general projects with a service count, and its
 detail route lists typed service associations. General project writes are
 under `/project`. `/tag/listing/{project_uuid}` lists IDs, project UUIDs,
-and assignees. The export does not establish OneCloud project mutations or
-prove that tags can target OneCloud VMs.
+and assignees. The [public API overview][public-api] names separate OneCloud
+routes under `/vm/project/{new,assign,delete,edit}`. The names do not
+establish their write contracts or deletion effects, or prove that general
+tags can target OneCloud VMs.
 
 Decision: keep the existing OneCloud project data source and defer managed
 projects, tags, and bindings. The verified OneCloud UUID scopes VM reads;
@@ -129,7 +150,17 @@ Check the rendered Registry provider, VM and five data source pages.
 The [compatibility policy and v1.0.0 release gates](compatibility.md) track
 the supported Terraform and platform matrix, schema commitments, and the
 prior-release state upgrade required before declaring stability.
+The [sandbox upgrade rehearsal][upgrade-probe] used the signed GitLab
+`v0.1.0` package and a packaged Linux amd64 development build. It confirmed
+no-op plans, stable identity after state refresh, and an empty sandbox after
+Terraform destroy. An actual `v1.0.0` candidate must still pass the release
+gates on every advertised platform.
 
 [cli-networking]: https://gitlab.com/wqyeo/oneprovider-cli/-/issues/12
 [cli-resize]: https://gitlab.com/wqyeo/oneprovider-cli/-/issues/13
 [cli-projects]: https://gitlab.com/wqyeo/oneprovider-cli/-/issues/16
+[public-api]: https://oneprovider.com/en/api-overview
+[dedicated-probe]: https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/jobs/18515230898
+[network-preflight]: https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/jobs/18514066352
+[resize-power-probe]: https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/jobs/18514567871
+[upgrade-probe]: https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/jobs/18517998328
