@@ -184,7 +184,7 @@ build_discovery_probe:
     expire_in: 1 day
     paths: [bin/onecloud-discovery.test]
 
-verify_onecloud_discovery:
+.sandbox_read_probe:
   extends: [.go, .sandbox_main]
   stage: sandbox
   tags: [oneprovider-sandbox]
@@ -200,5 +200,13 @@ verify_onecloud_discovery:
     GIT_STRATEGY: empty
   environment:
     name: onecloud-sandbox
+
+verify_onecloud_discovery:
+  extends: .sandbox_read_probe
   script:
     - ONEPROVIDER_VERIFY_DISCOVERY=1 ./bin/onecloud-discovery.test -test.run '^TestLiveDiscovery$' -test.v -test.timeout 3m
+
+verify_dedicated_inventory:
+  extends: .sandbox_read_probe
+  script:
+    - ONEPROVIDER_VERIFY_DEDICATED_INVENTORY=1 ./bin/onecloud-discovery.test -test.run '^TestLiveDedicatedInventory$' -test.v -test.timeout 3m

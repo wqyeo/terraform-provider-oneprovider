@@ -21,6 +21,15 @@ inventory, forbidden detail, and authoritative absence. Cover these cases,
 duplicate IDs, malformed payloads, and discarded passwords with synthetic
 fixtures. Ordering and cancellation remain out of scope.
 
+The manual `verify_dedicated_inventory` job checks the list using the
+protected sandbox account. It records whether the list is explicit and empty
+or contains unique decimal IDs. To check detail, supply
+`ONEPROVIDER_SANDBOX_SERVER_ID` as a sandbox-scoped variable for a server
+authorized for this probe. The probe calls detail only if the exact ID
+appears in the list. An excluded or absent server does not prove a particular
+entitlement rule; verify forbidden and missing detail separately with an
+authorized server and appropriately scoped credentials.
+
 ## SSH keys and networking (#14)
 
 | Candidate delivery item | Documented evidence and decision gate |
