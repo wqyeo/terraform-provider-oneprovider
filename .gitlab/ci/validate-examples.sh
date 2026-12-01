@@ -19,11 +19,17 @@ provider_installation {
 }
 EOF
 
+shopt -s nullglob
 for example in examples/*/; do
+  # Registry documentation groups can contain snippets but no root module.
+  terraform_files=("$example"*.tf)
+  if ((${#terraform_files[@]} == 0)); then
+    continue
+  fi
   name=$(basename "$example")
   echo "Validating $name"
   mkdir "$work/$name"
-  cp "$example"*.tf "$work/$name/"
+  cp "${terraform_files[@]}" "$work/$name/"
   terraform -chdir="$work/$name" init -no-color -input=false
   terraform -chdir="$work/$name" validate -no-color
 done

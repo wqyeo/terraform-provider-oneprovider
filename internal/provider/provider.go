@@ -92,7 +92,7 @@ func (p *oneProvider) Configure(ctx context.Context, req provider.ConfigureReque
 }
 
 func (*oneProvider) Resources(context.Context) []func() resource.Resource {
-	return []func() resource.Resource{newVMResource}
+	return []func() resource.Resource{newVMResource, newSSHKeyResource}
 }
 
 func (*oneProvider) DataSources(context.Context) []func() datasource.DataSource {

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Manage and import account-wide OneCloud SSH public keys with
+  `oneprovider_ssh_key`. The resource does not assign or revoke keys on VMs.
+
 ## [0.1.0] - 2026-12-01
 
 ### Added

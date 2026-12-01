@@ -158,9 +158,9 @@ resource "oneprovider_vm" "created" {
 	}
 }
 
-func TestWaitVMStopsOnCancellation(t *testing.T) {
+func TestWaitForConditionStopsOnCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
-	err := waitVM(ctx, func() (bool, error) {
+	err := waitForCondition(ctx, func() (bool, error) {
 		cancel()
 		return false, nil
 	})
