@@ -7,10 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-02
+
 ### Added
 
 - Manage and import account-wide OneCloud SSH public keys with
   `oneprovider_ssh_key`. The resource does not assign or revoke keys on VMs.
+
+### Changed
+
+- Release artifacts use an RSA signing key for Terraform Registry
+  compatibility. The supported release package is Linux amd64.
 
 ## [0.1.0] - 2026-12-01
 
@@ -29,5 +36,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The GitLab pilot package supports Linux amd64 via a Terraform filesystem
   mirror. The pilot was tested with Terraform 1.11.4 and 1.17.2.
 
-[Unreleased]: https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/compare/v0.1.0...main
+[Unreleased]: https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/compare/v0.2.0...main
+[0.2.0]: https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/compare/v0.1.0...v0.2.0
 [0.1.0]: https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/releases/v0.1.0
