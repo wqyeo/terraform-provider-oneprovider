@@ -4,6 +4,22 @@ An unofficial Terraform provider for OneProvider. The initial release targets
 OneCloud discovery and the VM lifecycle. See the [implementation plan](docs/plan.md)
 for scope and the [changelog](CHANGELOG.md) for notable changes.
 
+## Install with OpenTofu
+
+The signed `v0.1.0` pilot is available from the public OpenTofu Registry
+for Linux amd64. Add this to your configuration and run `tofu init`:
+
+```hcl
+terraform {
+  required_providers {
+    oneprovider = {
+      source  = "registry.opentofu.org/wqyeo/oneprovider"
+      version = "= 0.1.0"
+    }
+  }
+}
+```
+
 ## Install the GitLab pilot
 
 The `v0.1.0` pilot is for Linux amd64 and was tested with Terraform 1.11.4
