@@ -61,10 +61,10 @@ bash .gitlab/ci/verify-signature.sh \
 
 For each release, record the tested Terraform/platform ranges, notable API limitations, schema changes, and any upgrade instructions. For compatible schema changes, increment the schema version when needed and implement state upgraders; exercise upgrades using state from a prior release. Use a new tag for fixes rather than replacing existing archives. Pin pilot deployments to tested versions and keep the dependency lockfile in version control.
 
-## Install the GitLab pilot
+## Install from GitLab
 
 Download the Linux amd64 ZIP, manifest, `SHA256SUMS`, detached `.sig`, and
-public key from the [GitLab release](https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/releases/v0.1.0)
+public key from the [v0.2.0 GitLab release](https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/releases/v0.2.0)
 into one directory. Obtain the trusted primary fingerprint independently
 from the maintainer. From a trusted checkout of this repository, verify the
 downloaded files and copy the ZIP into a packed mirror:
@@ -72,7 +72,7 @@ downloaded files and copy the ZIP into a packed mirror:
 ```sh
 download=/absolute/path/to/downloads
 mirror=/absolute/path/to/mirror
-prefix=terraform-provider-oneprovider_0.1.0
+prefix=terraform-provider-oneprovider_0.2.0
 bash .gitlab/ci/verify-signature.sh "$download/${prefix}_SHA256SUMS" \
   "$download/oneprovider-signing-key.asc" "$APPROVED_PRIMARY_FINGERPRINT"
 ```
@@ -100,9 +100,13 @@ provider_installation {
 }
 ```
 
-Use `source = "wqyeo/oneprovider"` and `version = "= 0.1.0"` in the
+Use `source = "wqyeo/oneprovider"` and `version = "= 0.2.0"` in the
 configuration's `required_providers` block. Run `terraform init`, keep
 `.terraform.lock.hcl` in version control, and run `terraform providers schema -json`
 to confirm that Terraform loads the plugin. Terraform may label the mirror
 install unauthenticated; the detached signature check above authenticates
 the archive before installation.
+
+For the original v0.1.0 pilot, use the
+[installation guide at that tag](https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/blob/v0.1.0/docs/testing-and-release.md#install-the-gitlab-pilot)
+and its matching public key.

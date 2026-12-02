@@ -1,32 +1,54 @@
 # OneProvider Terraform Provider
 
-An unofficial Terraform provider for OneProvider. The initial release targets
-OneCloud discovery and the VM lifecycle. See the [implementation plan](docs/plan.md)
-for scope and the [changelog](CHANGELOG.md) for notable changes.
+**This is an unofficial, community-maintained provider for OneProvider.**
+
+It supports OneCloud discovery, VM lifecycle management, and account-wide SSH
+public keys. See the [implementation plan](docs/plan.md) for scope and the
+[changelog](CHANGELOG.md) for notable changes.
 
 ## Install with OpenTofu
 
-The signed `v0.1.0` pilot is available from the public OpenTofu Registry
-for Linux amd64. Add this to your configuration and run `tofu init`:
+For OpenTofu on Linux amd64, install the signed `v0.2.0` release directly
+from the public OpenTofu Registry. Add this to your configuration and run
+`tofu init`:
 
 ```hcl
 terraform {
   required_providers {
     oneprovider = {
       source  = "registry.opentofu.org/wqyeo/oneprovider"
-      version = "= 0.1.0"
+      version = "= 0.2.0"
     }
   }
 }
 ```
 
-## Install the GitLab pilot
+## Install with Terraform
 
-The `v0.1.0` pilot is for Linux amd64 and was tested with Terraform 1.11.4
-and 1.17.2. Download it from the [GitLab release] and follow the
-[signed filesystem-mirror installation guide](docs/testing-and-release.md#install-the-gitlab-pilot).
+While public Terraform Registry publication is pending, download the signed
+[v0.2.0 GitLab release] for Linux amd64 and follow the
+[filesystem-mirror installation guide](docs/testing-and-release.md#install-from-gitlab).
+The release was tested with Terraform 1.11.4 and 1.17.2.
 
-[GitLab release]: https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/releases/v0.1.0
+[v0.2.0 GitLab release]: https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/releases/v0.2.0
+
+## Manage an SSH public key
+
+With v0.2.0 configured as shown above, add this resource using the path to
+your existing OpenSSH **public** key (`.pub`):
+
+```hcl
+resource "oneprovider_ssh_key" "example" {
+  name       = "example-key"
+  public_key = trimspace(file(pathexpand("~/.ssh/id_ed25519.pub")))
+}
+```
+
+Set `ONEPROVIDER_API_KEY` and `ONEPROVIDER_CLIENT_KEY`, then run `tofu plan`
+(or `terraform plan` with the GitLab mirror). Applying the plan registers
+the key in your OneCloud account. Registration does not configure SSH access
+on a VM. See the [SSH key reference](docs/resources/ssh_key.md) for import
+and replacement behavior.
 
 ## Local development
 
