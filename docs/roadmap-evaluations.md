@@ -34,20 +34,25 @@ The [protected list probe][dedicated-probe] verified a nonempty list with
 unique decimal IDs. It did not read detail because no dedicated-server ID
 was authorized for the probe.
 
+**Decision:** defer dedicated-server data sources. In a [controlled sandbox
+run][dedicated-scope-probe], `/server/list` returned a disposable OneCloud VM
+by exact hostname and decimal ID, while `/server/info` rejected that same ID.
+Require a verified dedicated-service discriminator and a positive dedicated
+detail case before exposing this inventory as dedicated-only.
+
 ## SSH keys and networking (#14)
 
 | Candidate delivery item | Documented evidence and decision gate |
 | --- | --- |
-| Account SSH public keys | `GET /vm/sshkeys/list` shows `uuid`, `name`, and public `value`. `POST /vm/sshkey/new` takes `key_name` and `key_value`; `edit` also takes `ssh_key`; `delete` takes `ssh_key`. Verify UUID import, duplicate handling, whether edits preserve identity, and deletion effects on guest access. |
+| Account SSH public keys | `GET /vm/sshkeys/list` exposes an opaque `uuid`, `name`, and public `value`. `POST /vm/sshkey/new` takes `key_name` and `key_value`; `edit` also takes `ssh_key`; `delete` takes `ssh_key`. Fresh account inventory verified all three operations, including identifier and fingerprint preservation on rename. |
 | Reserved-IP attachments | `GET /vm/ips/list` shows `ip`, `location`, `instance_id`, and `status`. `POST /vm/ips/add` takes `vm_id` and `ip`; `remove` adds `keep_ip`. Confirm account/VM ownership, location and address-family constraints, billing, and whether detach retains or releases the address. Import by VM identity plus canonical address only if both can be confirmed. |
 | OneCloud reverse DNS | `POST /vm/rdns/get` is a lookup taking `ip` and returning one `response.record`. `add` and `edit` take `ip` and `domain`; `delete` takes `ip`. Verify address entitlement, address/record cardinality, hostname normalization, propagation, and whether delete resets a default record. Import by address only when cardinality and entitlements are confirmed. |
 
-Account SSH keys are the first candidate. Use the exact account key UUID
-for refresh and import; match the returned public value and name when
-verifying writes. Delete must remove only the account key. Before scheduling
-delivery, check whether deleting an account key changes access to a guest
-that was provisioned with it. The VM's `ssh_public_key` still supplies only
-the create-time public key; it does not manage an account key or assignment.
+The [account SSH key resource](resources/ssh_key.md) shipped to `main` in
+#19. Live connections to existing guests still worked after [account-key
+deletion][ssh-guest-delete] and [rename][ssh-guest-rename]. OneCloud accepted
+a new VM request with a deleted key ID, but the new guest rejected that key.
+The resource uses exact account identifiers and manages no per-VM assignment.
 
 Keep reserved-IP attachments separate from address reservations. A managed
 attachment may detach only if `keep_ip=true` preserves the same reservation
@@ -64,10 +69,14 @@ overview][public-api] lists `/vm/sshkey/assign`. Neither establishes
 authoritative per-VM read-back or revoke behavior. Defer declarative guest
 key assignments.
 
-The [sandbox preflight][network-preflight] found no active IP reservation.
-A [lookup on the disposable VM's own IPv4][resize-power-probe] returned an
-error envelope under HTTP 200 before any PTR changes. This cannot establish
-whether the record was absent or the lookup was denied.
+**Decision:** defer IP attachment and reverse-DNS resources.
+OneCloud rejected `/vm/ips/add` for a genuinely reserved Amsterdam IPv4 and
+a verified online VM in the same location. The [follow-up run][reserved-ip-probe]
+confirmed VM teardown and that the address was still reserved and unassigned.
+Because no attach succeeded, `keep_ip` retention and billing effects remain
+unverified. PTR lookups on both a reserved IPv4 and a [disposable VM's
+IPv4][resize-power-probe] returned error envelopes under HTTP 200. These
+responses could not distinguish an absent record from a denied lookup.
 
 ## In-place VM resize (#15)
 
@@ -130,22 +139,18 @@ owner.
 
 ## Public Registry and compatibility (#17, #18)
 
-On 2026-11-30, the public GitHub profile for `wqyeo` returned HTTP 200.
-The public `wqyeo/terraform-provider-oneprovider` repository API and the
-Registry's `wqyeo/oneprovider` lookup both returned HTTP 404, including a
-recheck on 2026-12-01. The public profile alone does not establish publishing
-authority. The authenticated publisher must confirm control of the public
-GitHub repository and the Terraform Registry namespace.
+The [public GitHub pilot release][github-pilot] mirrors GitLab's `v0.1.0`
+tag and signed assets byte for byte. The pilot was signed with Ed25519, but
+the [Registry publishing guide][registry-publishing] documents support for
+RSA and DSA signing keys, excluding ECC. Preserve the immutable pilot and
+use an approved compatible signing identity for a new release.
 
-After the pilot, mirror the GitLab source commit and `v0.1.0` tag and check
-that the tags resolve to the same commit. Publish a finalized GitHub release
-with the identical archive, protocol manifest, checksums and signature
-downloaded from GitLab. Compare the bytes and verify the detached signature
-against the trusted primary fingerprint. After the namespace owner registers
-the public key and publishes the provider, use a fresh Terraform working
-directory with no development override or filesystem mirror to check
+After the namespace owner registers the compatible public key and publishes
+the provider, use a fresh Terraform working directory with no development
+override or filesystem mirror to check
 `terraform init`, the provider lockfile, and `terraform providers schema -json`.
-Check the rendered Registry provider, VM and five data source pages.
+Check the rendered Registry overview and the published version's resource
+and data source pages.
 
 The [compatibility policy and v1.0.0 release gates](compatibility.md) track
 the supported Terraform and platform matrix, schema commitments, and the
@@ -161,6 +166,11 @@ gates on every advertised platform.
 [cli-projects]: https://gitlab.com/wqyeo/oneprovider-cli/-/issues/16
 [public-api]: https://oneprovider.com/en/api-overview
 [dedicated-probe]: https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/jobs/18515230898
-[network-preflight]: https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/jobs/18514066352
+[dedicated-scope-probe]: https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/jobs/18519655951
+[ssh-guest-delete]: https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/jobs/18522101279
+[ssh-guest-rename]: https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/jobs/18523164337
+[reserved-ip-probe]: https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/jobs/18553888902
+[github-pilot]: https://github.com/wqyeo/terraform-provider-oneprovider/releases/tag/v0.1.0
+[registry-publishing]: https://developer.hashicorp.com/terraform/registry/providers/publishing
 [resize-power-probe]: https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/jobs/18514567871
 [upgrade-probe]: https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/jobs/18517998328
