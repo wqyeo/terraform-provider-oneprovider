@@ -98,13 +98,27 @@ delivering in-place semantics, test an upgrade from prior replacement-era
 state, a no-op without a size change, and an in-place plan followed by a
 no-op for each supported transition.
 
-**Decision:** retain replacement for size changes. Both sandbox runs
+The first two sandbox runs
 confirmed an upgrade from size 70 to 71 in location 187 by reading the
 same VM's detail. The [follow-up][resize-power-probe] verified that the VM
 reported offline and then online, and rechecked the upgraded plan. The API
 still rejected 71 to 70. The 33-second offline-to-online interval measures
-control-plane reporting, not guest downtime. The catalogue rates do not
-establish billing effects. Both runs verified teardown.
+control-plane reporting, not guest downtime. Both runs verified teardown.
+
+The [guest verification][resize-guest-probe] in Quito (location 187)
+observed the target plan label on the same Debian 12 VM before its guest
+disk changed. After one explicit reboot, the disk grew from 10 to 20 GiB
+and the filesystem expanded, with the same guest machine ID and root
+filesystem UUID. Authenticated SSH samples bracketed the interruption
+within 64.1 seconds, while API polls reported the VM online. A separate
+71 to 70 attempt returned an API rejection, and the VM stayed at size 71
+with the 20 GiB disk. All disposable VMs were verified deleted.
+
+**Decision:** retain replacement for size changes. A target plan label
+alone did not prove guest completion. This result covers one upgrade
+pair with an explicit reboot; broader transition eligibility and settled
+billing remain unverified. Revisit opt-in in-place resize when OneCloud's
+completion signals and reboot requirements can be documented.
 
 ## Project and tag management (#16)
 
@@ -173,4 +187,5 @@ gates on every advertised platform.
 [github-pilot]: https://github.com/wqyeo/terraform-provider-oneprovider/releases/tag/v0.1.0
 [registry-publishing]: https://developer.hashicorp.com/terraform/registry/providers/publishing
 [resize-power-probe]: https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/jobs/18514567871
+[resize-guest-probe]: https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/work_items/26#note_4383720229
 [upgrade-probe]: https://gitlab.com/wqyeo/oneprovider-terraform-provider/-/jobs/18517998328
